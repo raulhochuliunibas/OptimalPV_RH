@@ -64,101 +64,91 @@ if __name__ == "__main__":
 
     for scen in settings.pvalloc_scen_list:
         # -- DERIVE NPV based CONSTRUCTION CAPACITY ------------------------------
-        post_analysis.econ_driven_constrcapa_analysis(
+        # post_analysis.econ_driven_constrcapa_analysis(
+        #     scen = scen,
+        #     show_export_plots = (False, True),
+        #     elecpri_Rp_kWh_base = 31.98,
+        #     pvtarif_Rp_kWh_base =  9.03, 
+        #     adjustment_tupls = [
+        #         ('adj_LRG7__e40pv6',   40.0,    6.0,    0),
+        #     ])
+
+        # # -- Excess Feedin - WorstNodes ------------------------------
+        # # post_analysis.excessfeedin_annualTS(scen = scen, n_worstnodes = 5)
+
+        # # post_analysis.excessfeedin_worstnodes_bars(scen = scen, n_bars = 20, iter_list = n_iter_list, 
+        # #                                             plot_width_func = 6, plot_height_func = 10,
+        # #                                            )
+        # post_analysis.excessfeedin_worstnodes_bars_joint(scen = scen, n_bars = 20, iter_list = n_iter_list,
+        #                                                   transpose_plot_layout = False, share_value_axis = True,
+        #                                                   plot_width_func = 6, plot_height_func = 3.5,
+        #                                                  )
+        # # for Paper Section
+        # post_analysis.excessfeedin_worstnodes_bars_joint(scen = scen, n_bars = 20, iter_list = [ 9, 26],
+        #                                                  export_name = 'excessfeedin_worstnodes_n20_bars_iter_HCstart_LAST',
+        #                                                   transpose_plot_layout = False, share_value_axis = True,
+        #                                                   plot_width_func = 3.0, plot_height_func = 3.0,
+        #                                                  )
+        
+
+        
+        # # post_analysis.excfeedin_freq_TS(scen = scen, iter_list = n_iter_list, freq = 'daily' )
+        # post_analysis.excfeedin_freq_TS(scen = scen, iter_list = n_iter_list, freq = 'weekly', y_range_excess = (0, 675000) , 
+        #                                 plot_width_func = 4.5, plot_height_func = 4.0,
+        #                                 )
+
+        # # # -- Critical Nodes - hours above capacity + house characteristics ------------------------------
+        # LAST_iter = 26
+        # crit_nodes_by_iter_LAST = post_analysis.critical_hours_bars(scen = scen, iter_list = [LAST_iter,], n_nodes = 20, vertical_bars = True, 
+        #                                                             plot_width_func = 5.5, plot_height_func = 4, 
+        #                                                             )     # iter_list = None -> latest exported iteration
+        # for iter_val, crit_nodes in crit_nodes_by_iter_LAST.items():
+        #     post_analysis.critical_nodes_characteristics(scen = scen, iter_val = LAST_iter, critical_nodes = crit_nodes, 
+        #                                 plot_width_func = 4, plot_height_func =4,
+        #                                 # plot_width_func = 4, plot_height_func =5.25,
+        #                                 # plot_width_func = 5, plot_height_func =7.0,
+        #                                 # plot_width_func = 3.0, plot_height_func = 5.0,
+        #                                             )
+        # HCstart_iter = 9
+        # crit_nodes_by_iter_HCstart = post_analysis.critical_hours_bars(scen = scen, iter_list = [HCstart_iter,], n_nodes = 20, vertical_bars = True, 
+        #                                                                 plot_width_func = 5.5, plot_height_func = 4, 
+        #                                                                )     # iter_list = None -> latest exported iteration
+        # for iter_val, crit_nodes in crit_nodes_by_iter_HCstart.items():
+        #     post_analysis.critical_nodes_characteristics(scen = scen, iter_val = HCstart_iter, critical_nodes = crit_nodes,
+        #                                 plot_width_func = 4, plot_height_func =4,
+        #                                 plot_width_func = 4, plot_height_func =5.25,
+        #                                 plot_width_func = 5, plot_height_func =7.0,
+        #                                             )
+
+        # -- Worst week case - avg excess feed-in per house (final gridnode_df) ------------------------------
+        post_analysis.worstnode_worstweek(
             scen = scen,
-            show_export_plots = (False, True),
-            elecpri_Rp_kWh_base = 31.98,
-            pvtarif_Rp_kWh_base =  9.03, 
-            adjustment_tupls = [
-                ('adj_LRG7__e40pv6',   40.0,    6.0,    0),
-            ])
-
-        # -- Excess Feedin - WorstNodes ------------------------------
-        # post_analysis.excessfeedin_annualTS(scen = scen, n_worstnodes = 5)
-
-        # post_analysis.excessfeedin_worstnodes_bars(scen = scen, n_bars = 20, iter_list = n_iter_list, 
-        #                                             plot_width_func = 6, plot_height_func = 10,
-        #                                            )
-        post_analysis.excessfeedin_worstnodes_bars_joint(scen = scen, n_bars = 20, iter_list = n_iter_list,
-                                                          transpose_plot_layout = False, share_value_axis = True,
-                                                          plot_width_func = 6, plot_height_func = 3.5,
-                                                         )
-        # for Paper Section
-        post_analysis.excessfeedin_worstnodes_bars_joint(scen = scen, n_bars = 20, iter_list = [ 9, 26],
-                                                         export_name = 'excessfeedin_worstnodes_n20_bars_iter_HCstart_LAST',
-                                                          transpose_plot_layout = False, share_value_axis = True,
-                                                          plot_width_func = 3.0, plot_height_func = 3.0,
-                                                         )
+            excess_feedin_pegid = True,
+            export_name = 'worstnode_worstweek_pegid',
+            title = 'Avg. Exc. Feedin pHouse (Red: Peak Day)',
+            plot_width_func = 4, plot_height_func = 4,
+        )
+        post_analysis.hist_avgloss_pEGID(
+            scen = scen,
+            title = 'Avg. Excess Feedin pHouse - All Nodes',
+            export_name = 'hist_avgloss_pEGID',
+            x_label = 'Excess Feed-in per House in 24h (kWh)',
+            y_label = 'Frequency (n Nodes)',
+            plot_width_func = 4, plot_height_func = 4,
+        )
         
 
-        
-        # post_analysis.excfeedin_freq_TS(scen = scen, iter_list = n_iter_list, freq = 'daily' )
-        post_analysis.excfeedin_freq_TS(scen = scen, iter_list = n_iter_list, freq = 'weekly', y_range_excess = (0, 675000) , 
-                                        plot_width_func = 4.5, plot_height_func = 4.0,
-                                        )
+        # Battery Buffer - 10 Years
+        date = calendar_week_to_date(2025, 18, 1)
+        post_analysis.maxbatterycap_to_buffer(
+            # start_date = "2025-04-28",
+            start_date = "2025-07-17",
+            # nodes = ["524", "10", "734", "751"],
+            nodes = ["751"],
+            n_days_buffer = 60,
+        )
 
-        # # -- Critical Nodes - hours above capacity + house characteristics ------------------------------
-        LAST_iter = 26
-        crit_nodes_by_iter_LAST = post_analysis.critical_hours_bars(scen = scen, iter_list = [LAST_iter,], n_nodes = 20, vertical_bars = True, 
-                                                                    plot_width_func = 5.5, plot_height_func = 4, 
-                                                                    )     # iter_list = None -> latest exported iteration
-        for iter_val, crit_nodes in crit_nodes_by_iter_LAST.items():
-            post_analysis.critical_nodes_characteristics(scen = scen, iter_val = LAST_iter, critical_nodes = crit_nodes, 
-                                        plot_width_func = 4, plot_height_func =4,
-                                        # plot_width_func = 4, plot_height_func =5.25,
-                                        # plot_width_func = 5, plot_height_func =7.0,
-                                        # plot_width_func = 3.0, plot_height_func = 5.0,
-                                                    )
-        HCstart_iter = 9
-        crit_nodes_by_iter_HCstart = post_analysis.critical_hours_bars(scen = scen, iter_list = [HCstart_iter,], n_nodes = 20, vertical_bars = True, 
-                                                                        plot_width_func = 5.5, plot_height_func = 4, 
-                                                                       )     # iter_list = None -> latest exported iteration
-        for iter_val, crit_nodes in crit_nodes_by_iter_HCstart.items():
-            post_analysis.critical_nodes_characteristics(scen = scen, iter_val = HCstart_iter, critical_nodes = crit_nodes, 
-                                        plot_width_func = 4, plot_height_func =4,
-                                        # plot_width_func = 4, plot_height_func =5.25,
-                                        # plot_width_func = 5, plot_height_func =7.0,
-                                                    )
-            
-
-
-        # post_analysis.excessfeedin_worstnodes_bars(scen = scen, n_bars = 100, export_name = 'excessfeedin_worstnodes_n100_bars', plot_width_func = 8, plot_height_func = 12)
-        # post_analysis.excessfeedin_worstnodes_bars(scen = scen, n_bars = 50, export_name = 'excessfeedin_worstnodes_n50_bars', plot_width_func = 8, plot_height_func = 12)
-
-    # # Excess Feedin - 2031+ Year
-    # for freq in ['weekly', 'daily']:
-    #     post_analysis.excfeedin_freq_TS(
-    #                     scen = 'pvalloc_LRG3_max',
-    #                     # freq = 'weekly',
-    #                     freq = freq,
-    #                     title = 'Excess Feed-in - Frequency Time Series',
-    #                     export_name = 'excfeedin_freq_TS',
-    #                     iter_list = [7, 8, 30],
-    #                     excess_rgb_line = (214, 39, 40),
-    #                     nodes_share_rgb_line = (31, 119, 180),
-    #                     houses_share_rgb_line = (44, 160, 44),
-    #                     linewidth = 1.5,
-    #                     legend_loc = 'upper left',
-    #                     )
-    # top5nodes = post_analysis.excessfeedin_worstnodes_bars(
-    #         n_bars = 20, 
-    #         iter_list = [7, 8],
-    #         export_name = 'excessfeedin_worstnodes_n20_bars',
-    #         plot_width_func  = 6, plot_height_func = 10
-    #         )
-
-    # Battery Buffer - 10 Years
-    # post_analysis.worstnode_worstweek()
-    date = calendar_week_to_date(2025, 18, 1)
-
-    # post_analysis.maxbatterycap_to_buffer(
-    #     # start_date = "2025-04-28",
-    #     start_date = "2025-07-17",
-    #     # nodes = ["524", "10", "734", "751"],
-    #     nodes = ["751"],
-    #     n_days_buffer = 60,
-    # )
-
+        # -- Welfare analysis - NPV based on construction capacity ------------------------------
 
 
 

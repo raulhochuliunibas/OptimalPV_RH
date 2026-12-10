@@ -603,170 +603,292 @@ class WorstNodes(_PlotExportMixin):
 
 
 class BatteryBuffer_WorstWeek(_PlotExportMixin):
-    # def worstnode_worstweek(self,
-    #                         scen = 'pvalloc_LRG3_max',
-    #                         title = 'Excess Feedin ("Worst Week")',
-    #                         export_name = 'worstnode_worstweek',
-    #                         gridnode = None,
-    #                         excess_feedin_pegid = True,
-    #                         x_label = 'Hour of year',
-    #                         y_label = 'Excess Feed-in (kW)',
-    #                         y_scaling = 1.0,
-    #                         rgb_line = (200, 50, 50),
-    #                         legend_loc = 'upper left',
-    #                         plot_width_func = None,
-    #                         plot_height_func = None,):
+    def worstnode_worstweek(self,
+                            scen,
+                            title = 'Excess Feedin ("Worst Week")',
+                            export_name = 'worstnode_worstweek',
+                            gridnode = None,
+                            excess_feedin_pegid = True,
+                            x_label = 'Hour of year',
+                            y_label = 'Excess Feed-in (kW)',
+                            y_scaling = 1.0,
+                            rgb_line = (200, 50, 50),
+                            legend_loc = 'upper left',
+                            plot_width_func = None,
+                            plot_height_func = None,):
 
-    #     topo = json.load(open(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'topo_egid.json'), 'r'))
-    #     gridnode_df = pl.read_parquet(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'gridnode_df.parquet'))
+        topo = json.load(open(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'topo_egid.json'), 'r'))
+        gridnode_df = pl.read_parquet(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'gridnode_df.parquet'))
 
-    #     topo_rows = []
-    #     for k, v in topo.items():
-    #         topo_rows.append({
-    #             'EGID': k,
-    #             'grid_node': v['grid_node'],
-    #         })
-    #     topo_df = pl.DataFrame(topo_rows)
+        topo_rows = []
+        for k, v in topo.items():
+            topo_rows.append({
+                'EGID': k,
+                'grid_node': v['grid_node'],
+            })
+        topo_df = pl.DataFrame(topo_rows)
 
-    #     if gridnode is None:
-    #         worst_node = (
-    #             gridnode_df
-    #             .group_by('grid_node')
-    #             .agg(pl.col('feedin_atnode_loss_kW').sum().alias('total_loss_kW'))
-    #             .sort('total_loss_kW', descending=True)
-    #             .get_column('grid_node')
-    #             .item(0)
-    #         )
-    #     else:
-    #         worst_node = gridnode
+        if gridnode is None:
+            worst_node = (
+                gridnode_df
+                .group_by('grid_node')
+                .agg(pl.col('feedin_atnode_loss_kW').sum().alias('total_loss_kW'))
+                .sort('total_loss_kW', descending=True)
+                .get_column('grid_node')
+                .item(0)
+            )
+        else:
+            worst_node = gridnode
 
-    #     worst_node_df = (
-    #         gridnode_df
-    #         .filter(pl.col('grid_node') == worst_node)
-    #         .sort('t_int')
-    #         .to_pandas()
-    #         .reset_index(drop=True)
-    #     )
+        worst_node_df = (
+            gridnode_df
+            .filter(pl.col('grid_node') == worst_node)
+            .sort('t_int')
+            .to_pandas()
+            .reset_index(drop=True)
+        )
 
-    #     worst_node_df['loss_7d_kW'] = worst_node_df['feedin_atnode_loss_kW'].rolling(168).sum()
-    #     worst_idx = worst_node_df['loss_7d_kW'].idxmax()
+        worst_node_df['loss_7d_kW'] = worst_node_df['feedin_atnode_loss_kW'].rolling(168).sum()
+        worst_idx = worst_node_df['loss_7d_kW'].idxmax()
 
-    #     worst_start = worst_node_df.loc[worst_idx, 't_int'] - 167
-    #     worst_end   = worst_node_df.loc[worst_idx, 't_int']
+        worst_start = worst_node_df.loc[worst_idx, 't_int'] - 167
+        worst_end   = worst_node_df.loc[worst_idx, 't_int']
 
-    #     negid_worstnode = topo_df.filter(pl.col('grid_node') == worst_node).get_column('EGID').count()
-    #     worst_week_df = worst_node_df.loc[worst_node_df['t_int'].between(worst_start, worst_end)].copy()
-    #     if negid_worstnode <= 0:
-    #         raise ValueError(f'No EGIDs mapped to grid node {worst_node}.')
+        negid_worstnode = topo_df.filter(pl.col('grid_node') == worst_node).get_column('EGID').count()
+        worst_week_df = worst_node_df.loc[worst_node_df['t_int'].between(worst_start, worst_end)].copy()
+        if negid_worstnode <= 0:
+            raise ValueError(f'No EGIDs mapped to grid node {worst_node}.')
 
-    #     if excess_feedin_pegid is True:
-    #         worst_week_df['feedin_atnode_loss_kW'] = (
-    #             worst_week_df['feedin_atnode_loss_kW'] / negid_worstnode * y_scaling
-    #         )
+        if excess_feedin_pegid is True:
+            worst_week_df['feedin_atnode_loss_kW'] = (
+                worst_week_df['feedin_atnode_loss_kW'] / negid_worstnode * y_scaling
+            )
 
-    #     # find the actual worst day (max daily loss) within the worst week
-    #     _ww = worst_node_df.loc[worst_node_df['t_int'].between(worst_start, worst_end)].copy()
-    #     _ww['day'] = (_ww['t_int'] - 1) // 24 + 1
-    #     _worst_day = _ww.groupby('day')['feedin_atnode_loss_kW'].sum().idxmax()
-    #     worst_peakweek1_start = (_worst_day - 1) * 24 + 1
-    #     worst_peakweek1_end   = _worst_day * 24
+        # find the actual worst day (max daily loss) within the worst week
+        _ww = worst_node_df.loc[worst_node_df['t_int'].between(worst_start, worst_end)].copy()
+        _ww['day'] = (_ww['t_int'] - 1) // 24 + 1
+        _worst_day = _ww.groupby('day')['feedin_atnode_loss_kW'].sum().idxmax()
+        worst_peakweek1_start = (_worst_day - 1) * 24 + 1
+        worst_peakweek1_end   = _worst_day * 24
 
-    #     def _fmt_ch(val, d=1):
-    #         return f'{val:,.{d}f}'.replace(',', "'")
+        def _fmt_ch(val, d=1):
+            return f'{val:,.{d}f}'.replace(',', "'")
 
-    #     def _node_peak_stats(node, node_df_pl, topo_df_pl):
-    #         ndf = (
-    #             node_df_pl
-    #             .filter(pl.col('grid_node') == node)
-    #             .sort('t_int')
-    #             .to_pandas()
-    #             .reset_index(drop=True)
-    #         )
-    #         ndf['loss_7d_kW'] = ndf['feedin_atnode_loss_kW'].rolling(168).sum()
-    #         idx = ndf['loss_7d_kW'].idxmax()
-    #         w_start = ndf.loc[idx, 't_int'] - 167
-    #         w_end   = ndf.loc[idx, 't_int']
-    #         ww = ndf.loc[ndf['t_int'].between(w_start, w_end)].copy()
-    #         ww['day'] = (ww['t_int'] - 1) // 24 + 1
-    #         worst_day = ww.groupby('day')['feedin_atnode_loss_kW'].sum().idxmax()
-    #         t_peak_start = (worst_day - 1) * 24 + 1
-    #         t_peak_end   = worst_day * 24
-    #         peak_date = pd.Timestamp('2025-01-01') + pd.to_timedelta(worst_day - 1, unit='D')
-    #         peak_df = ndf.loc[ndf['t_int'].between(t_peak_start, t_peak_end)].copy()
-    #         n_egid = topo_df_pl.filter(pl.col('grid_node') == node).get_column('EGID').count()
-    #         return {
-    #             'peak_loss':      peak_df['feedin_atnode_loss_kW'].sum(),
-    #             'peak_netdemand': peak_df['netdemand_kW'].sum(),
-    #             'n_egid':         n_egid,
-    #             'peak_day_str':   peak_date.strftime('%d.%m.'),
-    #         }
+        def _node_peak_stats(node, node_df_pl, topo_df_pl):
+            ndf = (
+                node_df_pl
+                .filter(pl.col('grid_node') == node)
+                .sort('t_int')
+                .to_pandas()
+                .reset_index(drop=True)
+            )
+            ndf['loss_7d_kW'] = ndf['feedin_atnode_loss_kW'].rolling(168).sum()
+            idx = ndf['loss_7d_kW'].idxmax()
+            w_start = ndf.loc[idx, 't_int'] - 167
+            w_end   = ndf.loc[idx, 't_int']
+            ww = ndf.loc[ndf['t_int'].between(w_start, w_end)].copy()
+            ww['day'] = (ww['t_int'] - 1) // 24 + 1
+            worst_day = ww.groupby('day')['feedin_atnode_loss_kW'].sum().idxmax()
+            t_peak_start = (worst_day - 1) * 24 + 1
+            t_peak_end   = worst_day * 24
+            peak_date = pd.Timestamp('2025-01-01') + pd.to_timedelta(worst_day - 1, unit='D')
+            peak_df = ndf.loc[ndf['t_int'].between(t_peak_start, t_peak_end)].copy()
+            n_egid = topo_df_pl.filter(pl.col('grid_node') == node).get_column('EGID').count()
+            return {
+                'peak_loss':      peak_df['feedin_atnode_loss_kW'].sum(),
+                'peak_netdemand': peak_df['netdemand_kW'].sum(),
+                'n_egid':         n_egid,
+                'peak_day_str':   peak_date.strftime('%d.%m.'),
+            }
 
-    #     top5_nodes = (
-    #         gridnode_df
-    #         .group_by('grid_node')
-    #         .agg(pl.col('feedin_atnode_loss_kW').sum().alias('total_loss_kW'))
-    #         .sort('total_loss_kW', descending=True)
-    #         .head(5)
-    #         .get_column('grid_node')
-    #         .to_list()
-    #     )
+        top5_nodes = (
+            gridnode_df
+            .group_by('grid_node')
+            .agg(pl.col('feedin_atnode_loss_kW').sum().alias('total_loss_kW'))
+            .sort('total_loss_kW', descending=True)
+            .head(5)
+            .get_column('grid_node')
+            .to_list()
+        )
 
-    #     replacements = {
-    #         'figure_filename':      f'{export_name}_{scen}.png',
-    #         'hist_figure_filename': f'hist_avgloss_pEGID_{scen}.png',
-    #         'node1_color_rgb':      f'{rgb_line[0]},{rgb_line[1]},{rgb_line[2]}',
-    #     }
-    #     for i, node in enumerate(top5_nodes, start=1):
-    #         s = _node_peak_stats(node, gridnode_df, topo_df)
-    #         replacements[f'node_{i}']                = node
-    #         replacements[f'peak_day_{i}']            = s['peak_day_str']
-    #         replacements[f'total_excess_feedin_{i}'] = _fmt_ch(s['peak_loss'])
-    #         replacements[f'n_houses_{i}']            = s['n_egid']
-    #         replacements[f'avg_feedin_p_house_{i}']  = _fmt_ch(s['peak_loss'] / s['n_egid'])
-    #         replacements[f'avg_demand_p_house_{i}']  = _fmt_ch(s['peak_netdemand'] / s['n_egid'])
+        replacements = {
+            'figure_filename':      f'{export_name}_{scen}.png',
+            'hist_figure_filename': f'hist_avgloss_pEGID_{scen}.png',
+            'node1_color_rgb':      f'{rgb_line[0]},{rgb_line[1]},{rgb_line[2]}',
+        }
+        for i, node in enumerate(top5_nodes, start=1):
+            s = _node_peak_stats(node, gridnode_df, topo_df)
+            replacements[f'node_{i}']                = node
+            replacements[f'peak_day_{i}']            = s['peak_day_str']
+            replacements[f'total_excess_feedin_{i}'] = _fmt_ch(s['peak_loss'])
+            replacements[f'n_houses_{i}']            = s['n_egid']
+            replacements[f'avg_feedin_p_house_{i}']  = _fmt_ch(s['peak_loss'] / s['n_egid'])
+            replacements[f'avg_demand_p_house_{i}']  = _fmt_ch(s['peak_netdemand'] / s['n_egid'])
 
-    #     # also keep the original single-node keys (node 1 = worst node) for backwards compat
-    #     replacements['worst_node'] = top5_nodes[0]
+        # also keep the original single-node keys (node 1 = worst node) for backwards compat
+        replacements['worst_node'] = top5_nodes[0]
 
-    #     self._write_latex_from_template(
-    #         template_file='latex_table_template__worstnode_worstweek.txt',
-    #         export_file='worstweek_node_peak.txt',
-    #         replacements=replacements,
-    #     )
+        self._write_latex_from_template(
+            template_file='latex_table_template__worstnode_worstweek.txt',
+            export_file='worstweek_node_peak.txt',
+            replacements=replacements,
+        )
 
-    #     scen_color = (rgb_line[0] / 255, rgb_line[1] / 255, rgb_line[2] / 255)
-    #     plot_width = self.plot_width if plot_width_func is None else plot_width_func
-    #     plot_height = self.plot_height if plot_height_func is None else plot_height_func
+        scen_color = (rgb_line[0] / 255, rgb_line[1] / 255, rgb_line[2] / 255)
+        plot_width = self.plot_width if plot_width_func is None else plot_width_func
+        plot_height = self.plot_height if plot_height_func is None else plot_height_func
 
-    #     plt.figure(figsize=(plot_width, plot_height))
-    #     sns.lineplot(
-    #         data=worst_week_df,
-    #         x='t_int',
-    #         y='feedin_atnode_loss_kW',
-    #         marker='',
-    #         color=scen_color,
-    #         linewidth=1.5,
-    #         alpha=self.line_opacity,
-    #         label=f'grid node {worst_node}',
-    #     )
+        plt.figure(figsize=(plot_width, plot_height))
+        sns.lineplot(
+            data=worst_week_df,
+            x='t_int',
+            y='feedin_atnode_loss_kW',
+            marker='',
+            color=scen_color,
+            linewidth=1.5,
+            alpha=self.line_opacity,
+            label=f'grid node {worst_node}',
+        )
 
-    #     # highlight the actual worst day with a red band behind the line
-    #     ax = plt.gca()
-    #     try:
-    #         ax.axvspan(worst_peakweek1_start - 0.5, worst_peakweek1_end + 0.5, color='red', alpha=0.15, zorder=0)
-    #     except Exception:
-    #         pass
-    #     plt.xlabel(x_label)
-    #     plt.ylabel(y_label)
-    #     plt.title(title)
-    #     plt.legend(title=None, loc=legend_loc)
-    #     plt.tight_layout()
-    #     self._save_figure(
-    #         os.path.join(self.dir_path_export, f'{export_name}_{scen}.png'),
-    #         plot_width,
-    #         plot_height,
-    #     )
-    #     plt.close()
+        # highlight the actual worst day with a red band behind the line
+        ax = plt.gca()
+        try:
+            ax.axvspan(worst_peakweek1_start - 0.5, worst_peakweek1_end + 0.5, color='red', alpha=0.15, zorder=0)
+        except Exception:
+            pass
+        plt.xlabel(x_label)
+        plt.ylabel(y_label)
+        plt.title(title)
+        plt.legend(title=None, loc=legend_loc)
+        plt.tight_layout()
+        self._save_figure(
+            os.path.join(self.dir_path_export, f'{export_name}_{scen}.png'),
+            plot_width,
+            plot_height,
+        )
+        plt.close()
+
+
+    # copied from src/visualization_static/visualization_static.py (static_plotter_class.hist_avgloss_pEGID), only scen has no default
+    def hist_avgloss_pEGID(self,
+                            scen,
+                            title = 'Average Excess Feed-in per House',
+                            export_name = 'hist_avgloss_pEGID',
+                            x_label = 'Excess Feed-in per House in 24h (kWh)',
+                            y_label = 'Frequency (n Houses)',
+                            hist_rgb =  (200, 50, 50),
+                            x_example_tick = None,
+                            x_example_str = '',
+                            plot_width_func = None,
+                            plot_height_func = None,
+                            ):
+
+        topo = json.load(open(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'topo_egid.json'), 'r'))
+        gridnode_df = pl.read_parquet(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'gridnode_df.parquet'))
+
+        topo_rows = []
+        for k, v in topo.items():
+            topo_rows.append({
+                'EGID': k,
+                'grid_node': v['grid_node'],
+            })
+        topo_df = pl.DataFrame(topo_rows)
+
+        # worst day per node
+        gridnode_day_df = (
+            gridnode_df
+            .with_columns(((pl.col('t_int') - 1) // 24 + 1).alias('day'))
+            .sort(['grid_node', 't_int'], )
+            )
+        worst_per_node_day_df = (
+            gridnode_df
+            .with_columns(
+                ((pl.col('t_int') - 1) // 24 + 1).alias('day')
+            )
+            .group_by(['grid_node', 'day'])
+            .agg(pl.col('feedin_atnode_loss_kW').sum().alias('loss_day_kW'))
+            .sort(['grid_node', 'loss_day_kW'], descending=[False, True])
+            .group_by('grid_node', maintain_order=True)
+            .first()
+            .sort('loss_day_kW', descending=True)
+        )
+        worst_node751 = gridnode_day_df.filter(
+            (pl.col('grid_node') == '751') &
+            (pl.col('day') == 118)
+            # (pl.col('t_int') >= 2809 + 10)
+            )
+        worst_node751['feedin_atnode_loss_kW'].sum() # 2809 + 10 = 2819, 2819 - 1 = 2818, 2818 / 24 = 117.4167, day = 118
+
+        # Histogramm, avg. excess feedin p. house
+        negid_node_df = topo_df.group_by('grid_node').agg(pl.col('EGID').count().alias('nEGID'))
+        worst_day_df = worst_per_node_day_df.join(negid_node_df, on='grid_node', how='left')
+        worst_day_df = worst_day_df.with_columns(
+            (pl.col('loss_day_kW') / pl.col('nEGID')).alias('avg_loss_per_house_kW')
+        )
+        hist_excfeedin_df = worst_day_df.filter(
+            pl.col('avg_loss_per_house_kW') > 0
+        )
+
+        scen_color = (hist_rgb[0] / 255, hist_rgb[1] / 255, hist_rgb[2] / 255)
+        plot_width = self.plot_width if plot_width_func is None else plot_width_func
+        plot_height = self.plot_height if plot_height_func is None else plot_height_func
+        plt.figure(figsize=(plot_width, plot_height))
+
+        sns.histplot(
+            data=hist_excfeedin_df.to_pandas(),
+            x='avg_loss_per_house_kW',
+            bins=15,
+            color = scen_color,
+            alpha=0.6,
+        )
+        # sns.kdeplot(
+        #     data=hist_excfeedin_df.to_pandas(),
+        #     x='avg_loss_per_house_kW',
+        #     color = scen_color,
+        #     alpha=0.2,
+        # )
+        if x_example_tick is not None:
+            ax = plt.gca()
+            ax.axvline(x=x_example_tick, color='black', linewidth=1.2, linestyle='--', zorder=5, ymax=0.80)
+            ax.text(
+                x_example_tick, 0.82, f'{x_example_str}{x_example_tick}',
+                transform=ax.get_xaxis_transform(),
+                ha='center', va='bottom',
+                fontsize=8, color='black',
+            )
+
+        plt.xlabel(x_label)
+        plt.ylabel(y_label)
+        plt.title(title)
+        plt.tight_layout()
+        # plt.show()
+        self._save_figure(os.path.join(self.dir_path_export, f'{export_name}_{scen}.png'), plot_width, plot_height)
+        plt.close()
+
+
+        plt.figure(figsize=(plot_width, plot_height))
+        # sns.kdeplot(
+        #     data=hist_excfeedin_df.to_pandas(),
+        #     x='nEGID',
+        #     color = scen_color,
+        #     alpha=0.6,
+        #     fill=True,
+        # )
+        sns.histplot(
+            data=hist_excfeedin_df.to_pandas(),
+            x='nEGID',
+            color = scen_color,
+            bins=15,
+            alpha=0.6,
+        )
+        plt.xlabel('Number of Houses per Grid Node')
+        plt.ylabel('Density')
+        plt.title('Distribution of Houses per Grid Node')
+        plt.tight_layout()
+        # plt.show()
+        self._save_figure(os.path.join(self.dir_path_export, f'distribution_houses_per_gridnode_{scen}.png'), plot_width, plot_height)
+        plt.close()
+
 
     def maxbatterycap_to_buffer(self,
                                 scen = 'pvalloc_LRG7_fixpv2023_max_kev',
