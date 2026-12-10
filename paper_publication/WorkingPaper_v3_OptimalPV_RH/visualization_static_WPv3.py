@@ -1,6 +1,6 @@
 import sys
 import os
-
+import fnmatch
 
 # ensure repo root is on sys.path so `src` package can be imported when
 # running this script from the paper_publication/EconLunch_Unibas folder
@@ -33,158 +33,765 @@ if __name__ == "__main__":
         'pvalloc_LRG4_max_fixpv2023_Cs8p6':     (20, 60, 140),   # dark blue
         'pvalloc_LRG4_max_fixpv2023_Cs8p8':     (60, 170, 210),  # cyan-blue
 
-        'pvalloc_LRG4_max_hoypv2023':           (200, 50, 50),   # red, same as BAU (dashed)
-        'pvalloc_LRG4_max_hoypv2023_As8p0':     (230, 130, 30),  # orange
-        'pvalloc_LRG4_max_hoypv2023_Bs0p8':     (60, 160, 90),   # green
-        'pvalloc_LRG4_max_hoypv2023_Cs6p6':     (40, 90, 190),   # blue
-        'pvalloc_LRG4_max_hoypv2023_Cs6p8':     (90, 140, 220),  # light blue
-        'pvalloc_LRG4_max_hoypv2023_Cs8p6':     (20, 60, 140),   # dark blue
-        'pvalloc_LRG4_max_hoypv2023_Cs8p8':     (60, 170, 210),  # cyan-blue
-        # 'pvalloc_26nbfs_LRG_max_histconstr_e40pv6':         (140, 60, 180),          
-        # 'pvalloc_26nbfs_LRG_max_nokev':                     (200, 140, 40),          
-        # # 'pvalloc_26nbfs_LRG_max_pksh07',                              
-        # 'pvalloc_26nbfs_LRG_max_pksh09',                              
-        # 'pvalloc_26nbfs_LRG_rnd',                                     
         'pvalloc_LRG4_max_fixpv2023_gridoptim':    (180, 140, 190),    # lilac
 
+        # MAIN scenarios (strongest, most distinct colours): kev red, As8p0 orange, Bs0p8 green,
+        #   Cs8p8 blue, gridoptim lilac, nokev grey. Other A/B/C shades sit lighter or darker around them.
+        # PRIME COLORS (for later use) -------------------------------------
+        #   BAU / kev   = (200,  50,  50)   red
+        #   no subsidy  = ( 70,  70,  70)   dark grey (reference line, must stay visible at line_opacity 0.65)
+        #   random      = (150, 150, 150)   mid grey (lighter than no subsidy)
+        #   A subsidies = (230, 130,  30)   orange
+        #   B subsidies = ( 60, 160,  90)   green
+        #   C subsidies = ( 40,  90, 190)   blue
+        #   gridoptim   = (180, 140, 190)   lilac
+        # Within a subsidy type: one hue, light -> dark with increasing scenario parameter,
+        # the prime color sits in the middle of each ramp.
+        # ------------------------------------------------------------------
+        'pvalloc_LRG7_fixpv2023_max_kev':           (200, 50, 50),      # red (keep)
+        'pvalloc_LRG7_preprepMay26_max_kev':        (200, 50, 50),      # red, dashed (see linedash map)
+        'pvalloc_LRG7_fixpv2023_max_nokev':         ( 70,  70,  70),    # dark grey
+        'pvalloc_LRG7_fixpv2023_rnd':               (150, 150, 150),    # mid grey (lighter than nokev)
+        'pvalloc_LRG7_fixpv2023_gridoptim':         (180, 140, 190),    # lilac
 
-        'pvalloc_DEV_May26_max_kev':  (200, 50, 50),      # red (keep)
-        'pvalloc_DEV_Oct2_26_max_kev':  (200, 50, 50),      # red (keep)
-        'pvalloc_DEV_May26_max_As8p0': (230, 130, 30),  # orange
-        'pvalloc_DEV_Oct2_26_max_As8p0': (230, 130, 30),  # orange
-        'pvalloc_DEV_May26_max_Bs0p8': (60, 160, 90),   # green (less neon)
-        'pvalloc_DEV_Oct2_26_max_Bs0p8': (60, 160, 90),   # green (less neon)
-        'pvalloc_DEV_May26_max_Cs8p8': (60, 170, 210),  # cyan-blue
-        'pvalloc_DEV_Oct2_26_max_Cs8p8': (60, 170, 210),  # cyan-blue
-        'pvalloc_DEV_May26_gridoptim' : (180, 140, 190),    # lilac
-        'pvalloc_DEV_Oct2_26_gridoptim' : (180, 140, 190),    # lilac
+        # A = orange ramp
+        'pvalloc_LRG7_fixpv2023_max_As4p0':         (250, 205, 140),    # light orange
+        'pvalloc_LRG7_fixpv2023_max_As6p0':         (200, 100,  20),    # dark orange
+        'pvalloc_LRG7_fixpv2023_max_As8p0':         (240, 165,  40),    # MAIN orange (yellowish)
 
+        # B = green ramp
+        'pvalloc_LRG7_fixpv2023_max_Bs0p4':         (150, 215, 165),    # light green
+        'pvalloc_LRG7_fixpv2023_max_Bs0p8':         ( 60, 160,  90),    # MAIN green
+
+        # C = blue ramp, ordered by the pY digit first (results cluster by pY: p4 / p6 / p8), then by sX
+        'pvalloc_LRG7_fixpv2023_max_Cs4p4':         (190, 215, 245),    # pale blue
+        'pvalloc_LRG7_fixpv2023_max_Cs6p4':         (165, 200, 240),
+        'pvalloc_LRG7_fixpv2023_max_Cs8p4':         (140, 180, 235),
+        'pvalloc_LRG7_fixpv2023_max_Cs4p6':         (115, 160, 225),
+        'pvalloc_LRG7_fixpv2023_max_Cs6p6':         ( 90, 135, 215),
+        'pvalloc_LRG7_fixpv2023_max_Cs8p6':         ( 65, 110, 200),
+        'pvalloc_LRG7_fixpv2023_max_Cs4p8':         (  0, 140, 210),    # azure (kept apart from MAIN blue Cs8p8, they share plots)
+        'pvalloc_LRG7_fixpv2023_max_Cs6p8':         ( 20,  45, 120),    # navy
+        'pvalloc_LRG7_fixpv2023_max_Cs8p8':         ( 40,  90, 190),    # MAIN blue
+
+        # Robustness variants: same colour family as the fixpv2023 counterpart, but a clearly different shade
+        #   so they stay apart even where a wrapper replaces the linedash map.
+        #   C variants use a teal ramp because the blue ramp is already full.
+        'pvalloc_LRG7_fixpv2025_max_kev':           (230, 125, 115),    # salmon red
+        'pvalloc_LRG7_hoypv2023_max_kev':           (130,  25,  35),    # dark red
+        'pvalloc_LRG7_hoypv2023_max_nokev':         ( 95, 110, 130),    # slate grey
+        'pvalloc_LRG7_hoypv2023_max_As8p0':         (150,  95,  10),    # dark amber
+        'pvalloc_LRG7_hoypv2023_max_Bs0p8':         ( 25, 100,  50),    # dark green
+        'pvalloc_LRG7_hoypv2023_max_Cs6p6':         (150, 215, 225),    # light teal
+        'pvalloc_LRG7_hoypv2023_max_Cs8p6':         ( 70, 180, 200),    # teal
+        'pvalloc_LRG7_hoypv2023_max_Cs8p8':         ( 20, 135, 155),    # dark teal
+        'pvalloc_LRG7_hoypv2023_max_Cs6p8':         (  0,  85, 105),    # deep teal
+
+        # Weather years: one red ramp, light -> dark with the weather year; BU (weather year 2022) is the prime red inside it.
+        #   Checked as an ordinal ramp (dataviz validator: monotone lightness, steps >= 0.06 L apart, light end >= 2:1 on white)
+        #   for lines at full opacity -> plot_PVprod_WeaterRobustness_wrapper sets line_opacity = 1.0. Neighbouring steps are
+        #   close (dE ~7), so the wrapper adds a marker per year. Close to fixpv2025 (salmon) / hoypv2023 (dark red): don't mix.
+        'pvalloc_LRG7_fixpv2023_w2019_max_kev':     (254, 142, 133),    # light salmon
+        'pvalloc_LRG7_fixpv2023_w2020_max_kev':     (250,  99,  92),    # coral
+        'pvalloc_LRG7_fixpv2023_w2021_max_kev':     (225,  75,  71),    # light red
+        'pvalloc_LRG7_fixpv2023_w2023_max_kev':     (163,   1,  21),    # crimson
     }
     plotter.simple_scen_name_mapping = {
-        'pvalloc_LRG4_max_fixpv2023':                     'BAU (default)', 
-        # 'pvalloc_26nbfs_LRG_max_1hll':                'DSO node closing', 
-        # 'pvalloc_LRG4_max_fixpv2023_As8p0':               'Sub. A (8000, 0)', 
-        # 'pvalloc_LRG4_max_fixpv2023_Bs0p8':               'Sub. B (0, 8000)', 
-        # 'pvalloc_LRG4_max_fixpv2023_Cs6p6':               'Sub. C (6000, 6000)', 
-        # 'pvalloc_LRG4_max_fixpv2023_Cs6p8':               'Sub. C (6000, 8000)', 
-        # 'pvalloc_LRG4_max_hoypv2023':                'HOY pElec.2023', 
-        # 'pvalloc_26nbfs_LRG_max_histconstr_e40pv6':   'Elec40_pv6',
-        # 'pvalloc_26nbfs_LRG_max_nokev':               'No Subsidy',
+        'pvalloc_LRG7_fixpv2023_max_kev':                       'BU', 
+        'pvalloc_LRG7_fixpv2023_max_nokev':                     'NOSUB', 
+        'pvalloc_LRG7_fixpv2023_max_As4p0':                     'As4',
+        'pvalloc_LRG7_fixpv2023_max_As6p0':                     'As6',
+        'pvalloc_LRG7_fixpv2023_max_As8p0':                     'As8',
+        'pvalloc_LRG7_fixpv2023_max_Bs0p4':                     'Br4',
+        'pvalloc_LRG7_fixpv2023_max_Bs0p8':                     'Br8',
+        'pvalloc_LRG7_fixpv2023_max_Cs4p4':                     'Cs4r4',  
+        'pvalloc_LRG7_fixpv2023_max_Cs6p4':                     'Cs6r4',  
+        'pvalloc_LRG7_fixpv2023_max_Cs8p4':                     'Cs8r4',  
+        'pvalloc_LRG7_fixpv2023_max_Cs4p6':                     'Cs4r6',  
+        'pvalloc_LRG7_fixpv2023_max_Cs6p6':                     'Cs6r6',  
+        'pvalloc_LRG7_fixpv2023_max_Cs8p6':                     'Cs8r6',  
+        'pvalloc_LRG7_fixpv2023_max_Cs4p8':                     'Cs4r8',  
+        'pvalloc_LRG7_fixpv2023_max_Cs6p8':                     'Cs6r8',  
+        'pvalloc_LRG7_fixpv2023_max_Cs8p8':                     'Cs8r8',  
+        'pvalloc_LRG7_fixpv2023_gridoptim':                     'GO', 
+        'pvalloc_LRG7_fixpv2023_rnd':                           'RND',
+        'pvalloc_LRG7_fixpv2023_max_kev_histconstr_e40pv6':     'PCH',
+        'pvalloc_LRG7_fixpv2025_max_kev':                       'BU-e29pv6', 
+        'pvalloc_LRG7_hoypv2023_max_kev':                       'BU-HOY',
+        'pvalloc_LRG7_hoypv2023_max_As8p0':                     'As8p0-HOY',
+        'pvalloc_LRG7_hoypv2023_max_Bs0p8':                     'Bs0p8-HOY',
+        'pvalloc_LRG7_hoypv2023_max_Cs6p6':                     'Cs6p6-HOY',
+        'pvalloc_LRG7_hoypv2023_max_Cs6p8':                     'Cs6p8-HOY',
+        'pvalloc_LRG7_hoypv2023_max_Cs8p6':                     'Cs8p6-HOY',
+        'pvalloc_LRG7_hoypv2023_max_Cs8p8':                     'Cs8p8-HOY',
+        'pvalloc_LRG7_hoypv2023_max_nokev':                     'NOSUB-HOY',
+        'pvalloc_LRG7_fixpv2023_w2019_max_kev':                 'BU-W2019',
+        'pvalloc_LRG7_fixpv2023_w2020_max_kev':                 'BU-W2020',
+        'pvalloc_LRG7_fixpv2023_w2021_max_kev':                 'BU-W2021',
+        'pvalloc_LRG7_fixpv2023_w2023_max_kev':                 'BU-W2023',
+
+        'asdf1':     'BU-ALL',
+        'asdf12':     'C-ALL',
     }
+    # Options for scen_default_linedash_marker_map entries: ('line style', 'marker')
+    #
+    # Line styles (matplotlib linestyle):
+    #   'solid'    or '-'     solid line
+    #   'dashed'   or '--'    dashed line
+    #   'dashdot'  or '-.'    dash-dot line
+    #   'dotted'   or ':'     dotted line
+    #   'None' / ' ' / ''     no line (markers only)
+    #
+    # Markers (matplotlib marker):
+    #   'o'  circle            'D'  diamond            'd'  thin diamond
+    #   's'  square            'p'  pentagon           '*'  star
+    #   'h'  hexagon1          'H'  hexagon2           '8'  octagon
+    #   'v'  triangle down     '^'  triangle up        '<'  triangle left     '>'  triangle right
+    #   '1'  tri down (lines)  '2'  tri up (lines)     '3'  tri left (lines)  '4'  tri right (lines)
+    #   '+'  plus              'P'  plus (filled)      'x'  x                 'X'  x (filled)
+    #   '.'  point             ','  pixel              '|'  vertical line     '_'  horizontal line
+    #   ''   no marker
+    #
+    # Note: 't' is not a matplotlib marker (used for 'pvalloc_LRG7_fixpv2023_max_Bs0p8'); pick one from the list above.
     plotter.scen_default_linedash_marker_map = {
-        'pvalloc_LRG4_max_fixpv2023':                ('solid', 'o'), 
-        'pvalloc_LRG4_max_fixpv2023_As8p0':          ('solid', 'o'), 
-        'pvalloc_LRG4_max_fixpv2023_Bs0p8':          ('solid', 'o'), 
-        'pvalloc_LRG4_max_fixpv2023_Cs6p6':          ('solid', 'o'),
-        'pvalloc_LRG4_max_fixpv2023_Cs6p8':          ('solid', 'o'),
-        'pvalloc_LRG4_max_fixpv2023_Cs8p6':          ('solid', 'o'),
-        'pvalloc_LRG4_max_fixpv2023_Cs8p8':          ('solid', 'o'),
-        'pvalloc_LRG4_max_hoypv2023':                ('dashed', 'o'),
-        'pvalloc_LRG4_max_hoypv2023_As8p0':          ('dashed', 'o'),
-        'pvalloc_LRG4_max_hoypv2023_Bs0p8':          ('dashed', 'o'),
-        'pvalloc_LRG4_max_hoypv2023_Cs6p6':          ('dashed', 'o'),
-        'pvalloc_LRG4_max_hoypv2023_Cs6p8':          ('dashed', 'o'),
-        'pvalloc_LRG4_max_hoypv2023_Cs8p6':          ('dashed', 'o'),
-        'pvalloc_LRG4_max_hoypv2023_Cs8p8':          ('dashed', 'o'),
+        # ma
+        'pvalloc_LRG4_max_fixpv2023':         ('solid', 'o'), 
+        'pvalloc_LRG7_preprepMay26_max_kev':  ('dashed', ''),
 
-        'pvalloc_DEV_May26_max_kev':                  ('solid', 'o'),
-        'pvalloc_DEV_May26_max_As8p0':                ('solid', 'o'),
-        'pvalloc_DEV_May26_max_Bs0p8':                ('solid', 'o'),
-        'pvalloc_DEV_May26_max_Cs8p8':                ('solid', 'o'),
-        'pvalloc_DEV_May26_gridoptim' :               ('solid', 'o'),
-        'pvalloc_DEV_Oct2_26_max_kev':                ('dashed', 'o'),
-        'pvalloc_DEV_Oct2_26_max_As8p0':              ('dashed', 'o'),
-        'pvalloc_DEV_Oct2_26_max_Bs0p8':              ('dashed', 'o'),
-        'pvalloc_DEV_Oct2_26_max_Cs8p8':              ('dashed', 'o'),
-        'pvalloc_DEV_Oct2_26_gridoptim' :             ('dashed', 'o'),
-   
+        'pvalloc_LRG7_fixpv2023_max_kev':                    ('solid', ''),
+        'pvalloc_LRG7_fixpv2023_max_nokev':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_As4p0':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_As6p0':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_As8p0':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Bs0p4':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Bs0p8':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs4p4':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs6p4':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs8p4':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs4p6':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs6p6':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs8p6':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs4p8':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs6p8':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_Cs8p8':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_gridoptim':                  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_rnd':                        ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2023_max_kev_histconstr_e40pv6':  ('solid', 'o'),
+        'pvalloc_LRG7_fixpv2025_max_kev':                    ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_kev':                    ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_Bs0p8':                  ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_Cs6p6':                  ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_Cs6p8':                  ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_Cs8p6':                  ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_Cs8p8':                  ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_nokev':                  ('solid', 'o'),
     }
 
 
+    # ======================================================================
+    #%% Graph WRAPPERS
+    # ======================================================================
 
-    # plotter.copy_standalone_graphs_to_presentation_dir()
-
-    # SCEN - Excess Feedin + PV Production tables ======================================================================
-    PVprod_csv_file = 'plot_agg_line_PVproduction___export_plot_data___15scen.csv'
-    PVprod_scen_list = [
-        'pvalloc_DEV_May26_gridoptim', 
-        'pvalloc_DEV_May26_max_As8p0', 
-        'pvalloc_DEV_May26_max_Bs0p8', 
-        'pvalloc_DEV_May26_max_Cs8p8', 
-        'pvalloc_DEV_May26_max_kev', 
-        ]
-    PVprod_scen_list2 = [
-        'pvalloc_DEV_Oct2_26_gridoptim', 
-        'pvalloc_DEV_Oct2_26_max_As8p0', 
-        'pvalloc_DEV_Oct2_26_max_Bs0p8', 
-        'pvalloc_DEV_Oct2_26_max_Cs8p8', 
-        'pvalloc_DEV_Oct2_26_max_kev', 
-    ]
-
-
-    def plot_gridnode_HOY_wrapper(plotter , plot_width = 8, plot_height = 4, 
-                                  n_iter_range_list_func = [  
-                                      1, 2, 3, 4, 5,
-                                      6, 7, 8,
-                                        9,
-                                        10, 11, 
-                                        12, 13, 14, 15, 16, 17, 18, 19, 20,],
-                                  ):
+    #%% HOY Line ==========================================================
+    def plot_gridnode_HOY_wrapper(plotter , plot_width = 8, plot_height = 4):
         
         plotter_func = plotter.copy()
         plotter_func.plot_width  = plot_width
         plotter_func.plot_height = plot_height
+        rgb_red     = ( 200, 50, 50)      # red (keep)     (200, 50, 50)
+        rgb_green   = (60, 180, 60)
+        rgb_yellow = (200, 140, 40)
+        rgb_grey  = (150, 150, 150)
+        rgb_nokev    = rgb_grey
 
+        # HOY
+        plotter_func.scen_default_color_map = {
+            'pvalloc_LRG7_fixpv2023_max_kev':      rgb_red,   
+            'pvalloc_LRG7_fixpv2023_max_nokev':    rgb_nokev
+        }
+
+        for iter in [   
+             6, 
+             7, 
+             8, 
+             9, 
+             ]:
+            plotter_func.plot_gridnode_HOY( 
+                scen                = 'pvalloc_LRG7_fixpv2023_max_kev' ,
+                hours_incl_list     = list(range(4920 + 3*24, 4920 + 5*24)),
+                iter                = iter,
+                gridnode            = '524',      # '754',
+                export_name         = f"gridnode_feedin_threshold_HOY_iter{iter}",
+                # title               = f"Gridnode XY, Iter: {iter}",
+                below_threshold_rgb = rgb_green,
+                above_threshold_rgb = rgb_red,
+                y_range             = (0, 800), 
+            )
+            
+
+
+
+    #%% PVProd Line ==========================================================
+    
+    def plot_PVprod_BU_wrapper(plotter , plot_width = None, plot_height = None,
+                                  n_iter_range_list_func = None, 
+                                  show_value_lables = None, 
+                                  ):
+        
+        plotter_func = plotter.copy()
+        plotter_func.plot_width  = 8 if plot_width is None else plot_width
+        plotter_func.plot_height = 4 if plot_height is None else plot_height
+        n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+
+        # point-value tags on the lines: False = off (labels kept in code, just not drawn)
+        show_value_labels = False if show_value_lables is None else show_value_lables
+        value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+
+        plotter_func.scen_default_linedash_marker_map = {
+                'pvalloc_LRG7_fixpv2023_max_kev':   ('-', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_nokev': ('-', 'o'),
+        }
+        
+        # DEF scens -----------------------------------------------------------
+
+        scenDef_list = [
+            'pvalloc_LRG7_fixpv2023_max_kev',
+            'pvalloc_LRG7_fixpv2023_max_nokev',
+            # 'pvalloc_LRG7_fixpv2023_rnd',
+            # 'pvalloc_LRG7_preprepMay26_max_kev',
+        ]
         # Exceed Feedin 
         plotter_func.plot_PVproduction_line(
             csv_file=PVprod_csv_file, 
-            # csv_file= 'plot_agg_line_PVproduction___export_plot_data___25scen.csv',
-            scen_incl_list= PVprod_scen_list, 
+            scen_incl_list= scenDef_list,
             n_iter_range_list= n_iter_range_list_func,
-            export_name='line_PVproduction_bau_excfeedin',
+            export_name='line_PVproduction_0_Def_excfeedin',
             y_col='feedin_atnode_loss_kW',
-            y_scaling= 1e6, 
+            y_scaling= 1e6,
             y_label='Agg. Excess Feed-in (GWh)',
-            title='Agg. Exc Feedin',
+            title='Agg. Exc Feedin - Default',
+            value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
         )
-        
-        plotter_func.plot_PVproduction_line(
-            csv_file=PVprod_csv_file, 
-            # csv_file= 'plot_agg_line_PVproduction___export_plot_data___25scen.csv',
-            scen_incl_list= PVprod_scen_list2, 
-            n_iter_range_list= n_iter_range_list_func,
-            export_name='line_PVproduction_bau_excfeedin2',
-            y_col='feedin_atnode_loss_kW',
-            y_scaling= 1e6, 
-            y_label='Agg. Excess Feed-in (GWh)',
-            title='Agg. Exc Feedin',
-        )
-
         # Taken Production
         plotter_func.plot_PVproduction_line(
-            csv_file=PVprod_csv_file, 
-            # csv_file= 'plot_agg_line_PVproduction___export_plot_data___25scen.csv',
-            scen_incl_list= PVprod_scen_list, 
-            n_iter_range_list=n_iter_range_list_func,
-            export_name='line_PVproduction_bau_feedin',
+            csv_file=PVprod_csv_file,
+            scen_incl_list= scenDef_list,
+            n_iter_range_list= n_iter_range_list_func,
+            export_name='line_PVproduction_0_Def_takenfeedin',
             y_col='feedin_atnode_taken_kW',
             y_scaling= 1e6,
             y_label='Aggregated Feed-in (GWh)',
-            title='Agg. Feed-in',
-        )
-        plotter_func.plot_PVproduction_line(
-            csv_file=PVprod_csv_file, 
-            # csv_file= 'plot_agg_line_PVproduction___export_plot_data___25scen.csv',
-            scen_incl_list= PVprod_scen_list2, 
-            n_iter_range_list=n_iter_range_list_func,
-            export_name='line_PVproduction_bau_feedin2',
-            y_col='feedin_atnode_taken_kW',
-            y_scaling= 1e6,
-            y_label='Aggregated Feed-in (GWh)',
-            title='Agg. Feed-in',
+            title='Agg. Feed-in - Default',
+            value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
         )
     
-    plot_gridnode_HOY_wrapper(plotter, plot_width= 8,  plot_height=8 )
+    def plot_PVprod_all_SUBS_wrapper(plotter , plot_width = None, plot_height = None,
+                                      n_iter_range_list_func = None, 
+                                      show_value_lables = None, 
+                                      ):
+            
+            plotter_func = plotter.copy()
+            plotter_func.plot_width  = 8 if plot_width is None else plot_width
+            plotter_func.plot_height = 4 if plot_height is None else plot_height
+            n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+    
+            # point-value tags on the lines: False = off (labels kept in code, just not drawn)
+            show_value_labels = False if show_value_lables is None else show_value_lables
+            value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+    
+            plotter_func.scen_default_linedash_marker_map = {
+                'pvalloc_LRG7_preprepMay26_max_kev':  ('dashed', ''),
+                'pvalloc_LRG7_fixpv2023_max_As4p0':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_As6p0':   ('dashed', '<'),
+                'pvalloc_LRG7_fixpv2023_max_As8p0':   ('dashed', '>'),
+                'pvalloc_LRG7_fixpv2023_max_Bs0p4':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8':   ('dashed', '<'),
+                'pvalloc_LRG7_fixpv2023_max_Cs4p4':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs4p6':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs4p8':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs6p4':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs6p6':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs6p8':   ('-.', '<'),
+                'pvalloc_LRG7_fixpv2023_max_Cs8p4':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs8p6':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs8p8':   (':', '>'),
+                'pvalloc_LRG7_fixpv2023_gridoptim':   ('dashed', 'o'),
+            }
+    
+    
+            # Type A subs -----------------------------------------------------------
+            scenA_list = [
+                'pvalloc_LRG7_fixpv2023_max_kev',
+                'pvalloc_LRG7_fixpv2023_max_As4p0',
+                'pvalloc_LRG7_fixpv2023_max_As6p0', 
+                'pvalloc_LRG7_fixpv2023_max_As8p0', 
+            ]
+            # Exceed Feedin 
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scenA_list,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_1_Asubs_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin - Subs A',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            
+            # Taken Production
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scenA_list,
+                n_iter_range_list=n_iter_range_list_func,
+                export_name='line_PVproduction_1_Asubs_takenfeedin',
+                y_col='feedin_atnode_taken_kW',
+                y_scaling= 1e6,
+                y_label='Aggregated Feed-in (GWh)',
+                title='Agg. Feed-in - Subs A',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+    
+            # Type B subs -----------------------------------------------------------
+            scenB_list = [
+                'pvalloc_LRG7_fixpv2023_max_kev',
+                'pvalloc_LRG7_fixpv2023_max_Bs0p4',
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8',
+            ]
+            # Exceed Feedin
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file,
+                scen_incl_list= scenB_list,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_2_Bsubs_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin - Subs B',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+    
+            # Taken Production
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file,
+                scen_incl_list= scenB_list,
+                n_iter_range_list=n_iter_range_list_func,
+                export_name='line_PVproduction_2_Bsubs_takenfeedin',
+                y_col='feedin_atnode_taken_kW',
+                y_scaling= 1e6,
+                y_label='Aggregated Feed-in (GWh)',
+                title='Agg. Feed-in - Subs B',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+    
+            # Type C subs -----------------------------------------------------------
+            scenC_list= [
+                    'pvalloc_LRG7_fixpv2023_max_kev',
+                    'pvalloc_LRG7_fixpv2023_max_Cs4p4',
+                    'pvalloc_LRG7_fixpv2023_max_Cs4p6',
+                    'pvalloc_LRG7_fixpv2023_max_Cs4p8',
+                    'pvalloc_LRG7_fixpv2023_max_Cs6p4',
+                    'pvalloc_LRG7_fixpv2023_max_Cs6p6',
+                    'pvalloc_LRG7_fixpv2023_max_Cs6p8',
+                    'pvalloc_LRG7_fixpv2023_max_Cs8p4',
+                    'pvalloc_LRG7_fixpv2023_max_Cs8p6',
+                    'pvalloc_LRG7_fixpv2023_max_Cs8p8',
+                ]
+    
+            # Exceed Feedin
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file,
+                scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if 'Cs4p' in s], 
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_3_Cs4subs_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin - Subs C',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file,
+                scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if 'Cs6p' in s] ,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_3_Cs6subs_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin - Subs C',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file,
+                scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if 'Cs8p' in s] ,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_3_Cs8subs_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin - Subs C',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file,
+                scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if any(p in s for p in ['Cs4p8', 'Cs6p8', 'Cs8p8'])],
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_3_CsXp8_subs_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin - Subs C',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            # Taken Production
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file,
+                scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if any(p in s for p in ['Cs4p8', 'Cs6p8', 'Cs8p8'])] ,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_3_CsXp8_subs_takenfeedin',
+                y_col='feedin_atnode_taken_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Feed-in (GWh)',
+                title='Agg. Feed-in - Subs C',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+        
+    def plot_PVprod_MainSelection_wrapper(plotter , 
+                                                 plot_width = None, plot_height = None,
+                                                 n_iter_range_list_func = None, 
+                                                 show_value_lables = None,
+                                                 ):
+            plotter_func = plotter.copy()
+            plotter_func.plot_width  = 8 if plot_width is None else plot_width
+            plotter_func.plot_height = 4 if plot_height is None else plot_height
+            n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+    
+            show_value_labels = False if show_value_lables is None else show_value_lables
+            value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+    
+            plotter_func.scen_default_linedash_marker_map = {
+                'pvalloc_LRG7_fixpv2023_max_kev':       ('-', 'o'), 
+                'pvalloc_LRG7_fixpv2023_max_As8p0':     ('-', 'o'), 
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8':     ('-', 'o'), 
+                'pvalloc_LRG7_fixpv2023_max_Cs8p8':     ('-', 'o'), 
+                'pvalloc_LRG7_fixpv2023_gridoptim':     ('-', 'o'), 
+            }
+    
+    
+    
+            # Main SUBS + GridOptim -----------------------------------------------------------
+    
+            main_scen_select_list = [
+                'pvalloc_LRG7_fixpv2023_max_kev', 
+                'pvalloc_LRG7_fixpv2023_max_As8p0', 
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8', 
+                'pvalloc_LRG7_fixpv2023_max_Cs8p8', 
+                # 'pvalloc_LRG7_fixpv2023_gridoptim',
+                # 'pvalloc_LRG7_fixpv2023_max_Cs4p8', 
+                ]
+            # Exceed Feedin
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= main_scen_select_list,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_4_main_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            # Taken Production
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= main_scen_select_list,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_4_main_takenfeedin',
+                y_col='feedin_atnode_taken_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Feed-in (GWh)',
+                title='Agg. Feed-in',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+        
+    def plot_PVprod_Main_Rnd_GridOpt_wrapper(plotter, 
+                                                 plot_width = None, plot_height = None,
+                                                 n_iter_range_list_func = None, 
+                                                 show_value_lables = None,
+                                                 ):
+            plotter_func = plotter.copy()
+            plotter_func.plot_width  = 8 if plot_width is None else plot_width
+            plotter_func.plot_height = 4 if plot_height is None else plot_height
+            n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+    
+            show_value_labels = False if show_value_lables is None else show_value_lables
+            value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+    
+    
+            # Main SUBS + Rnd GridOptim -----------------------------------------------------------
+            scen_list1 = [
+                'pvalloc_LRG7_fixpv2023_max_kev', 
+                # 'pvalloc_LRG7_fixpv2023_max_As8p0', 
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8', 
+                'pvalloc_LRG7_fixpv2023_max_Cs8p8', 
+                # 'pvalloc_LRG7_fixpv2023_max_Cs4p8', 
+                # 'pvalloc_LRG7_fixpv2023_rnd',
+                'pvalloc_LRG7_fixpv2023_gridoptim',
+                ]
+            # Exceed Feedin
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scen_list1,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_5_main_gridopt_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            # Taken Production
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scen_list1,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_5_main_gridopt_takenfeedin',
+                y_col='feedin_atnode_taken_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Feed-in (GWh)',
+                title='Agg. Feed-in',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+
+    def plot_PVprod_HOYvsFIX_wrapper(plotter,
+                                         plot_width = None, plot_height = None,
+                                         n_iter_range_list_func = None, 
+                                         show_value_lables = None,
+                                         ):
+            plotter_func = plotter.copy()
+            plotter_func.plot_width  = 8 if plot_width is None else plot_width
+            plotter_func.plot_height = 4 if plot_height is None else plot_height
+            n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+    
+            show_value_labels = False if show_value_lables is None else show_value_lables
+            value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+    
+    
+            # Main SUBS + Rnd GridOptim -----------------------------------------------------------
+            # scen_list_hoyvsfix = [
+            #     'pvalloc_LRG7_fixpv2023_max_kev', 
+            #     # 'pvalloc_LRG7_hoypv2023_max_kev', 
+            #     # 'pvalloc_LRG7_fixpv2023_max_As8p0',
+            #     # 'pvalloc_LRG7_hoypv2023_max_As8p0',
+            #     # 'pvalloc_LRG7_fixpv2023_max_Bs0p8',
+            #     # 'pvalloc_LRG7_hoypv2023_max_Bs0p8',
+            #     'pvalloc_LRG7_fixpv2023_max_Cs6p6', 
+            #     'pvalloc_LRG7_hoypv2023_max_Cs6p6',
+            #     'pvalloc_LRG7_fixpv2023_max_Cs6p8', 
+            #     'pvalloc_LRG7_hoypv2023_max_Cs6p8',
+            #     'pvalloc_LRG7_fixpv2023_max_Cs8p6', 
+            #     'pvalloc_LRG7_hoypv2023_max_Cs8p6',
+            #     'pvalloc_LRG7_fixpv2023_max_Cs8p8', 
+            #     'pvalloc_LRG7_hoypv2023_max_Cs8p8',
+            #     # 'pvalloc_LRG7_fixpv2023_max_nokev',
+            #     # 'pvalloc_LRG7_hoypv2023_max_nokev', 
+            #     ]
+            suffix_list = ['kev', 'As8p0', 'Bs0p8','Cs6p6', 'Cs6p8', 'Cs8p6', 'Cs8p8']
+            for sufx in suffix_list:
+                scen_sublist = [
+                    'pvalloc_LRG7_fixpv2023_max_kev',
+                    f'pvalloc_LRG7_fixpv2023_max_{sufx}', 
+                    f'pvalloc_LRG7_hoypv2023_max_{sufx}',
+                ]
+                # Exceed Feedin
+                plotter_func.plot_PVproduction_line(
+                    csv_file=PVprod_csv_file, 
+                    scen_incl_list= scen_sublist,
+                    n_iter_range_list= n_iter_range_list_func,
+                    export_name=f'line_PVproduction_6_hoyvsfix{sufx}_excfeedin',
+                    y_col='feedin_atnode_loss_kW',
+                    y_scaling= 1e6,
+                    y_label='Agg. Excess Feed-in (GWh)',
+                    title='Agg. Exc Feedin',
+                    value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+                )
+                # # Taken Production
+                # plotter_func.plot_PVproduction_line(
+                #     csv_file=PVprod_csv_file, 
+                #     scen_incl_list= scen_sublist,
+                #     n_iter_range_list= n_iter_range_list_func,
+                #     export_name=f'line_PVproduction_6_hoyvsfix{sufx}_takenfeedin',
+                #     y_col='feedin_atnode_taken_kW',
+                #     y_scaling= 1e6,
+                #     y_label='Agg. Feed-in (GWh)',
+                #     title='Agg. Feed-in',
+                #     value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+                # )
+    
+
+    def plot_PVprod_WeaterRobustness_wrapper(plotter, 
+                                                 plot_width = None, plot_height = None,
+                                                 n_iter_range_list_func = None, 
+                                                 show_value_lables = None,
+                                                 ):
+            plotter_func = plotter.copy()
+            plotter_func.plot_width  = 8 if plot_width is None else plot_width
+            plotter_func.plot_height = 4 if plot_height is None else plot_height
+            n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+    
+            show_value_labels = False if show_value_lables is None else show_value_lables
+            value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+    
+    
+            # colours: red ramp by weather year (scen_default_color_map); it only stays distinct at full opacity
+            plotter_func.line_opacity = 1.0
+            # BU = reference (solid, no marker); weather years dashed, one marker each (neighbouring ramp steps are close in colour)
+            plotter_func.scen_default_linedash_marker_map = {
+                'pvalloc_LRG7_fixpv2023_max_kev':         ('solid',  ''),
+                'pvalloc_LRG7_fixpv2023_w2019_max_kev':   ('dashed', 'o'),
+                'pvalloc_LRG7_fixpv2023_w2020_max_kev':   ('dashed', 's'),
+                'pvalloc_LRG7_fixpv2023_w2021_max_kev':   ('dashed', '^'),
+                'pvalloc_LRG7_fixpv2023_w2023_max_kev':   ('dashed', 'D'),
+            }
+            # legend label: BU runs on weather year 2022, name it so the year sequence in the legend is complete
+            plotter_func.simple_scen_name_mapping = {**plotter_func.simple_scen_name_mapping,
+                                                     'pvalloc_LRG7_fixpv2023_max_kev': 'BU-W2022'}
+
+            # Main SUBS + Rnd GridOptim -----------------------------------------------------------
+            # scen_list1 = [                                    # replaced: chronological order, so the legend reads as the light -> dark ramp
+            #     'pvalloc_LRG7_fixpv2023_max_kev',
+            #     'pvalloc_LRG7_fixpv2023_w2019_max_kev',
+            #     'pvalloc_LRG7_fixpv2023_w2020_max_kev',
+            #     'pvalloc_LRG7_fixpv2023_w2021_max_kev',
+            #     'pvalloc_LRG7_fixpv2023_w2023_max_kev',
+            #     ]
+            scen_list1 = [
+                'pvalloc_LRG7_fixpv2023_w2019_max_kev',
+                'pvalloc_LRG7_fixpv2023_w2020_max_kev',
+                'pvalloc_LRG7_fixpv2023_w2021_max_kev',
+                'pvalloc_LRG7_fixpv2023_max_kev',           # weather year 2022
+                'pvalloc_LRG7_fixpv2023_w2023_max_kev',
+                ]
+            # Exceed Feedin
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scen_list1,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_7_weaterrobustness_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            # Taken Production
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scen_list1,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_7_weaterrobustness_takenfeedin',
+                y_col='feedin_atnode_taken_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Feed-in (GWh)',
+                title='Agg. Feed-in',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+    #%% endregion ==========================================================      
+
+
+    # ======================================================================
+    # Graphs in Paper
+    # ======================================================================
+    PVprod_csv_file = 'plot_agg_line_PVproduction___LRG7261210___37scen.csv'
+
+
+    # Standalone Graphs  ======================================================================
+    
+    # plotter.copy_standalone_graphs_to_presentation_dir()
+
+    # single house profile 
+    # - PV Profile
+    # - Table with key characteristics (size, demand, roof size etc.)
+    # --- plus a distribution for each metric for the appendix
+
+    plotter.plot_EGID_pvprod_demand_HOY(
+        export_name = 'plot_EGID_HOY_pvprod_demand_feedin',
+        plot_cols_incl_list= ['pvprod_kW', 'demand_kW', 'netfeedin_kW'],
+        scen = 'pvalloc_LRG7_fixpv2023_max_kev',
+        prod_rgb = (185, 150, 215),
+        feedin_rgb = (120, 170, 235),
+        demand_rgb = (204, 85, 0),
+        title = 'Profiles Single House',
+        x_label = 't (hours of year)',
+        y_label = 'kW',
+        y_lower_limit = -2,
+        y_upper_padding = 1.5,
+        plot_width_func=None,
+        plot_height_func=None,
+        )
+        
+
+    plot_gridnode_HOY_wrapper(plotter, plot_width = 2, plot_height = 4)
+
+    # SELECTED  Excess Feedin + PV Production tables ======================================================================
+    # Scenario Analysis (Excess Feedin, Histogramms, Charachteristics)
+    plot_PVprod_BU_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,
+                           n_iter_range_list_func = [ n for n in range(1, 31) ], 
+                           show_value_lables = False, 
+                           )
+
+    # plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_kev',   export_name='NPVhist_LRG7_bu', title= 'NPV Dist. - BU', ) # npv_hist_xrange 
+    # plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_nokev', export_name='NPVhist_LRG7_nosub', title= 'NPV Dist. - NOSUB', ) # npv_hist_xrange  
+
+
+
+    
+    plot_PVprod_MainSelection_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+
+    plot_PVprod_Main_Rnd_GridOpt_wrapper(plotter, n_iter_range_list_func = [ n for n in range(1, 12) ], 
+
+                                         plot_width= 4.2,  plot_height=3.2,)
+
+    # characteristics all main subs => VISUAL
+    # excess feedin -> hoy to pvprod line graph VISUAL
+    # worst week - (as in WCERE -> VISUAL)
+    # NPV histogramm  => POSTANALYSIS
+
+
+    # characteristics of nodes with congestion? 
+    # - which nodes + share to total nodes?
+    # - characteristics of problematic nodes
+    # --- number of houses                          \
+    # --- class of houses (single, double, multi)    |
+    # --- heatpump houses                            | - all relative to average number per nodes
+    # --- living area                                |
+    # --- roof surface                              /
+
+    
+
+
+
+
+    # ======================================================================
+    # Appendix and or Exploration 
+    # ======================================================================
+
+    # PVprod_csv_file = 'plot_agg_line_PVproduction___LRG7261112___31scen.csv'
+
+
+    # COMPARISON - Excess Feedin + PV Production tables ===========================================
+    plot_PVprod_all_SUBS_wrapper(plotter, plot_width= 4.8,  plot_height=5.2, )
+
+    
+
+    # HOY vs FIXED FIT ======================================================================   
+    plot_PVprod_HOYvsFIX_wrapper(plotter, plot_width= 4.8,  plot_height=5.2,)
+
+
+    # Weather Robustness ======================================================================
+    plot_PVprod_WeaterRobustness_wrapper(plotter, plot_width= 4.8,  plot_height=5.2,)
+
+
 
 
     print(f'\n*************************\n**** end plots {__file__} ****\n*************************\n')
@@ -630,3 +1237,5 @@ if False:
         # )
 
 
+
+# %%
