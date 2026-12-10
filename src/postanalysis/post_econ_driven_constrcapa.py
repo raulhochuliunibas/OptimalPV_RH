@@ -28,6 +28,19 @@ class EconDrivenConstrcapa():
         path = os.path.join(self.data_path, 'pvalloc', scen, 'pvalloc_sett.json')
         return json.load(open(path, 'r'))
 
+    @staticmethod
+    def _generic_price(pvalloc_sett: dict, name: str) -> float:
+        """
+        Single generic price (Rp/kWh) of a finished scenario, read from its pvalloc_sett.json (name: 'elecpri' or 'pvtarif').
+        Reads TECspec_<name>_Rp_kWh of PVAllocScenario_Settings, falls back to the legacy key TECspec_generic_<name>_Rp_kWh of older runs.
+        None (official VESE / ElCom price) or a str (hourly parquet) is not a single price, pass the price explicitly instead.
+        """
+        value = pvalloc_sett.get(f'TECspec_{name}_Rp_kWh', pvalloc_sett.get(f'TECspec_generic_{name}_Rp_kWh'))
+        if not isinstance(value, (int, float)):
+            raise ValueError(f'pvalloc_sett.json has no single generic {name} price (TECspec_{name}_Rp_kWh = {value!r}: None, hourly parquet or missing); '
+                             f'pass {name}_Rp_kWh_base / the adjustment tuple explicitly.')
+        return float(value)
+
 
 
     # ---------------- discontinued  ----------------
@@ -175,7 +188,7 @@ class EconDrivenConstrcapa():
                             pl.col('elecpri_Rp_kWh').first().alias('elecpri_Rp_kWh'),
                             pl.col('prem_Rp_kWh').first().alias('prem_Rp_kWh'),
 
-                            pl.col('FLAECHE').first().alias('FLAECHE_total'),
+                            (pl.col('FLAECHE').sum() if self.pvalloc_sett.get('ALGOspec_rfr_FLAECHE_total_sum_TF', False) else pl.col('FLAECHE').first()).alias('FLAECHE_total'),   # T: sum of all partitions (as in calibration), F: one partition (scenarios run before 2026-10-28 lack the key -> first(), as in their original run)
                             )
                         )
                     subagg = topo_rest.join(topo_pivot, on=['EGID'], how='left')
@@ -466,8 +479,8 @@ class EconDrivenConstrcapa():
         excl_elec_demand = bool(pvalloc_sett.get('ALGOspec_tweak_npv_excl_elec_demand', True))
         discount_factor  = sum((1 + interest_rate) ** -i for i in range(1, invst_maturity + 1))
         
-        elecpri_Rp_kWh = float(elecpri) if elecpri is not None else float(pvalloc_sett.get('TECspec_generic_elecpri_Rp_kWh', 0.0))
-        pvtarif_Rp_kWh = float(pvtarif) if pvtarif is not None else float(pvalloc_sett.get('TECspec_generic_pvtarif_Rp_kWh', 0.0)) 
+        elecpri_Rp_kWh = float(elecpri) if elecpri is not None else self._generic_price(pvalloc_sett, 'elecpri')
+        pvtarif_Rp_kWh = float(pvtarif) if pvtarif is not None else self._generic_price(pvalloc_sett, 'pvtarif') 
 
         rename_map = {
             'elecpri_Rp_kWh':         'elecpri_Rp_kWh_asexported',
@@ -478,7 +491,8 @@ class EconDrivenConstrcapa():
             'NPV_uid_before_subsidy': 'NPV_uid_before_subsidy_asexported',
             'NPV_uid':                'NPV_uid_asexported',
         }
-        npv_adj_df = npv_df.rename(rename_map)
+        # newer pvalloc exports no longer contain elecpri_Rp_kWh / prem_Rp_kWh (pvalloc_core.algo_update_npv_df_RFR) -> rename only what exists
+        npv_adj_df = npv_df.rename({k: v for k, v in rename_map.items() if k in npv_df.columns})
         npv_adj_df = npv_adj_df.with_columns([
             pl.lit(float(elecpri_Rp_kWh)).alias('elecpri_Rp_kWh'),
             pl.lit(float(pvtarif_Rp_kWh)).alias('pvtarif_Rp_kWh'),
@@ -487,7 +501,11 @@ class EconDrivenConstrcapa():
             (pl.col('netfeedin_kW') * pl.col('pvtarif_Rp_kWh') / 100
              + pl.col('selfconsum_kW') * pl.col('elecpri_Rp_kWh') / 100).alias('econ_inc_chf'),
         ])
-        if excl_elec_demand:
+        if 'prem_Rp_kWh' not in npv_adj_df.columns:
+            # current pvalloc: no grid premium in the NPV, econ_spend_chf = 0.0 for every EGID (pvalloc_core.py, 'calc econ spend/inc chf')
+            print('recompute_npv: npv_df has no prem_Rp_kWh (current pvalloc export) -> econ_spend_chf = 0, as in pvalloc.')
+            npv_adj_df = npv_adj_df.with_columns([pl.lit(0.0).alias('econ_spend_chf')])
+        elif excl_elec_demand:
             npv_adj_df = npv_adj_df.with_columns([
                 (pl.col('netfeedin_kW') * pl.col('prem_Rp_kWh') / 100).alias('econ_spend_chf'),
             ])
@@ -807,7 +825,7 @@ class EconDrivenConstrcapa():
 
     # -- orchestrator (public entry point) ----------------
     def econ_driven_constrcapa_analysis(self,
-                                         scen: str = 'pvalloc_LRG3_max',
+                                         scen: str,
                                          adjustment_tupls: list[tuple[str, float, float]] = [
                                              ('test', 30.0, 6.0 ),],
                                          elecpri_Rp_kWh_base: float = None,
@@ -843,12 +861,9 @@ class EconDrivenConstrcapa():
         constrcapa_in = df
 
         elecpri_base = elecpri_Rp_kWh_base if elecpri_Rp_kWh_base is not None \
-            else self.pvalloc_sett.get('TECspec_generic_elecpri_Rp_kWh')
+            else self._generic_price(self.pvalloc_sett, 'elecpri')
         pvtarif_base = pvtarif_Rp_kWh_base if pvtarif_Rp_kWh_base is not None \
-            else self.pvalloc_sett.get('TECspec_generic_pvtarif_Rp_kWh')
-        if elecpri_base is None or pvtarif_base is None:
-            raise ValueError(f'pvalloc_sett.json for {scen} is missing generic price fields; '
-                              f'pass elecpri_Rp_kWh_base/pvtarif_Rp_kWh_base explicitly.')
+            else self._generic_price(self.pvalloc_sett, 'pvtarif')
 
 
         # ---- base ----
@@ -866,11 +881,11 @@ class EconDrivenConstrcapa():
             # (pl.col('netfeedin_kW') / 1000.0 ).alias('netfeedin_MW'),
             # (pl.col('selfconsum_kW') / 1000.0 ).alias('selfconsum_MW'),
         ])
-        check_df[['EGID','NPV_uid', 
-                  'elecpri_Rp_kWh_asexported', 'elecpri_Rp_kWh', 
-                  'TotalPower', 'FLAECHE', 
-                #   'demand_kW', 'pvprod_kW', 'selfconsum_kW', 'netfeedin_kW', 'netdemand_kW',  
-                  ]]
+        check_df.select([c for c in ['EGID','NPV_uid',
+                  'elecpri_Rp_kWh_asexported', 'elecpri_Rp_kWh',        # *_asexported only exists for older pvalloc exports
+                  'TotalPower', 'FLAECHE',
+                #   'demand_kW', 'pvprod_kW', 'selfconsum_kW', 'netfeedin_kW', 'netdemand_kW',
+                  ] if c in check_df.columns])
         # -----
         
         threshold_df = self._derive_threshold_npv(npv_df_base, constrcapa_in)
@@ -910,7 +925,8 @@ class EconDrivenConstrcapa():
                     })
                 npv_df_loop = npv_df_loop.filter(~ pl.col('EGID').is_in(npv_in_cap.get_column('EGID'))).clone()
                 
-            cap_df = pl.DataFrame(results)
+            # 'date' as datetime[ns] (same type as trange_prediction), not as str: pandas then reads it back as datetime64[ns] instead of object
+            cap_df = pl.DataFrame(results).with_columns(pl.col('date').str.to_datetime('%Y-%m-%d', time_unit='ns'))
 
             cap_df = self._extend_constrcapa_until_2050(cap_df = cap_df, 
                                                         thr_compare_df = threshold_df, 
@@ -920,10 +936,10 @@ class EconDrivenConstrcapa():
             npv_df_adjusted.write_csv(    os.path.join(self.dir_path_postanalysis, f'npv_df_{run_tag_adj}.csv'))
             npv_df_adjusted.write_parquet(os.path.join(self.dir_path_postanalysis, f'npv_df_{run_tag_adj}.parquet'))
             
-            cap_df.write_csv(    os.path.join(self.dir_path_postanalysis,   f'constrcapa_{run_tag_adj}.csv'))
+            cap_df.write_csv(    os.path.join(self.dir_path_postanalysis,   f'constrcapa_{run_tag_adj}.csv'), datetime_format='%Y-%m-%d')
             cap_df.write_parquet(os.path.join(self.dir_path_postanalysis,   f'constrcapa_{run_tag_adj}.parquet'))
             
-            cap_df.write_csv(    os.path.join(self.dir_path_constrcapa_adj, f'constrcapa_{run_tag_adj}.csv'))
+            cap_df.write_csv(    os.path.join(self.dir_path_constrcapa_adj, f'constrcapa_{run_tag_adj}.csv'), datetime_format='%Y-%m-%d')
             cap_df.write_parquet(os.path.join(self.dir_path_constrcapa_adj, f'constrcapa_{run_tag_adj}.parquet'))
 
 

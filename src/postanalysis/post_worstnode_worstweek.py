@@ -8,6 +8,8 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Patch
+from matplotlib.lines import Line2D
+from matplotlib.transforms import offset_copy
 
 
 class _PlotExportMixin:
@@ -104,7 +106,7 @@ class WorstNodes(_PlotExportMixin):
 
 
     def excessfeedin_annualTS(self,
-                            scen = 'pvalloc_LRG3_max',
+                            scen,
                             title = 'Excess Feed-in - Annual Time Series',
                             export_name = 'excessfeedin_annualTS',
                             gridnode_list: list = None,
@@ -197,7 +199,7 @@ class WorstNodes(_PlotExportMixin):
             plt.close()
 
     def excessfeedin_worstnodes_bars(self,
-                                    scen = 'pvalloc_LRG3_max',
+                                    scen,
                                     iter_list: list = None,
                                     n_bars: int | None = None,
                                     export_name = 'excessfeedin_worstnodes_bars',
@@ -224,7 +226,11 @@ class WorstNodes(_PlotExportMixin):
                 ])
                 .join(topo_counts, on='grid_node', how='left')
                 .with_columns([
-                    (pl.col('total_loss_kW') / pl.col('total_production_kW')).alias('loss_per_production'),
+                    # (pl.col('total_loss_kW') / pl.col('total_production_kW')).alias('loss_per_production'),   # replaced: nodes without feed-in gave 0/0 = NaN, which polars sorts above every number (top of the panel in early iterations)
+                    pl.when(pl.col('total_production_kW') > 0)
+                    .then(pl.col('total_loss_kW') / pl.col('total_production_kW'))
+                    .otherwise(0.0)
+                    .alias('loss_per_production'),
                     (pl.col('total_loss_kW') / pl.col('n_egid')).alias('loss_per_house'),
                 ])
             )
@@ -302,8 +308,179 @@ class WorstNodes(_PlotExportMixin):
 
         return top_nodes
 
+    def excessfeedin_worstnodes_bars_joint(self,
+                                          scen,
+                                          iter_list: list,
+                                          n_bars: int = 20,
+                                          transpose_plot_layout: bool = False,
+                                          share_value_axis: bool = True,
+                                          export_name = 'excessfeedin_worstnodes_bars_joint',
+                                          title = 'Nodes with the Most Excess Feed-in across Iterations',
+                                          bar_rgb = (190, 190, 190),
+                                          n_highlight: int = 5,
+                                          highlight_rgb_list = ((31, 119, 180), (255, 127, 14), (44, 160, 44), (148, 103, 189), (140, 86, 75)),
+                                          marker_rgb = (0, 0, 0),
+                                          plot_width_func = None,
+                                          plot_height_func = None,):
+        """
+        All iterations of iter_list in one figure, 3 measures (total excess, excess / feed-in, excess per house).
+        The highest iteration is the main iteration: per measure it selects the n_bars nodes with the most excess
+        and fixes their order; every lower iteration shows the same nodes in the same order.
+        transpose_plot_layout False: upright bars, worst node on the right, iterations as rows (main iteration on top).
+        transpose_plot_layout True:  lying bars, worst node on top, iterations as columns (main iteration on the left).
+        share_value_axis: all iterations of one measure use the same value scale.
+        Colours: nodes in the top n_highlight of any measure in the main iteration, same colour in every iteration.
+        Black triangle: node is in the top n_highlight of that panel's own iteration and measure (ranked over all nodes).
+        plot_width_func / plot_height_func: size of ONE panel. Returns the coloured nodes.
+        """
+        iter_vals = sorted(set(int(i) for i in iter_list), reverse=True)        # main (highest) iteration first
+        if not iter_vals:
+            raise ValueError('excessfeedin_worstnodes_bars_joint: iter_list is empty.')
+        main_iter = iter_vals[0]
+        topo_counts = self._topo_egid_counts(scen)
+
+        bar_specs = [
+            ('total_loss_kW',       'Total excess feed-in (kWh)'),
+            ('loss_per_production', 'Excess / feed-in (share)'),
+            ('loss_per_house',      'Excess per house (kWh)'),
+        ]
+
+        # per-node totals of every iteration ----------
+        totals_by_iter = {}
+        for iter_val in iter_vals:
+            iter_path = os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'pred_gridprem_node_by_M', f'gridnode_df_{iter_val}.parquet')
+            if not os.path.exists(iter_path):
+                raise FileNotFoundError(f'No gridnode_df exported for iteration {iter_val} of {scen} ({iter_path}).')
+            gridnode_df, _ = self._load_gridnode_iter_df(scen, iter_val)
+            node_totals = (
+                gridnode_df
+                .group_by('grid_node')
+                .agg([
+                    pl.col('feedin_atnode_loss_kW').sum().alias('total_loss_kW'),
+                    pl.col('feedin_atnode_kW').sum().alias('total_production_kW'),
+                ])
+                .join(topo_counts, on='grid_node', how='left')
+                .with_columns([
+                    # no feed-in -> no excess -> share 0 (0/0 would be NaN, which polars sorts above every number)
+                    pl.when(pl.col('total_production_kW') > 0)
+                    .then(pl.col('total_loss_kW') / pl.col('total_production_kW'))
+                    .otherwise(0.0)
+                    .alias('loss_per_production'),
+                    (pl.col('total_loss_kW') / pl.col('n_egid')).alias('loss_per_house'),
+                ])
+            )
+            del gridnode_df
+            no_houses = node_totals.filter(pl.col('n_egid').is_null()).get_column('grid_node').to_list()
+            if no_houses:
+                raise ValueError(f'excessfeedin_worstnodes_bars_joint: nodes {no_houses[:10]} of iter {iter_val} have no houses in topo_egid.json of {scen}.')
+            totals_by_iter[iter_val] = node_totals
+
+        # node selection + order per measure, from the main iteration ----------
+        main_df = totals_by_iter[main_iter]
+        sel_nodes_by_col = {}
+        top_nodes = []
+        for col, _ in bar_specs:
+            ranked_nodes = main_df.sort([col, 'grid_node'], descending=[True, False]).get_column('grid_node').to_list()
+            sel_nodes_by_col[col] = ranked_nodes[:n_bars]
+            for node in ranked_nodes[:n_highlight]:
+                if node not in top_nodes:
+                    top_nodes.append(node)
+
+        highlight_colors = list(highlight_rgb_list)
+        if len(top_nodes) > len(highlight_colors):
+            highlight_colors += sns.color_palette('husl', n_colors=len(top_nodes) - len(highlight_colors))
+        default_color = self._rgb_to_mpl(bar_rgb)
+        marker_color = self._rgb_to_mpl(marker_rgb)
+        node_color_map = {node: self._rgb_to_mpl(rgb) for node, rgb in zip(top_nodes, highlight_colors)}
+
+        # figure: rows = iterations, columns = measures (transposed: rows = measures, columns = iterations) ----------
+        plot_width  = self.plot_width  if plot_width_func  is None else plot_width_func
+        plot_height = self.plot_height if plot_height_func is None else plot_height_func
+        if not transpose_plot_layout:
+            n_rows, n_cols = len(iter_vals), len(bar_specs)
+            fig, axes = plt.subplots(n_rows, n_cols, figsize=(plot_width * n_cols, plot_height * n_rows), squeeze=False,
+                                     sharex='col', sharey='col' if share_value_axis else False)
+        else:
+            n_rows, n_cols = len(bar_specs), len(iter_vals)
+            fig, axes = plt.subplots(n_rows, n_cols, figsize=(plot_width * n_cols, plot_height * n_rows), squeeze=False,
+                                     sharey='row', sharex='row' if share_value_axis else False)
+
+        for i_it, iter_val in enumerate(iter_vals):
+            df = totals_by_iter[iter_val]
+            value_df = dict(zip(df.get_column('grid_node').to_list(), df.select([c for c, _ in bar_specs]).to_dicts()))
+
+            for i_m, (col, sub_label) in enumerate(bar_specs):
+                ax = axes[i_it, i_m] if not transpose_plot_layout else axes[i_m, i_it]
+                nodes = sel_nodes_by_col[col]
+                missing = [n for n in nodes if n not in value_df]
+                if missing:
+                    raise ValueError(f'excessfeedin_worstnodes_bars_joint: nodes {missing} of iter {main_iter} not in gridnode_df of iter {iter_val} ({scen}).')
+                values = [value_df[n][col] for n in nodes]
+                colors = [node_color_map.get(n, default_color) for n in nodes]
+
+                # own top n_highlight of this iteration + measure, ranked over all nodes
+                own_top = df.sort([col, 'grid_node'], descending=[True, False]).head(n_highlight).get_column('grid_node').to_list()
+                own_top_idx = [k for k, n in enumerate(nodes) if n in own_top]
+
+                if not transpose_plot_layout:
+                    pos = np.arange(len(nodes))[::-1]                   # worst node of the main iteration on the right
+                    ax.bar(pos, values, color=colors)
+                    ax.plot(pos[own_top_idx], [values[k] for k in own_top_idx], linestyle='none', marker='v', markersize=4,
+                            color=marker_color, clip_on=False, transform=offset_copy(ax.transData, fig=fig, y=4, units='points'))
+                    ax.set_xticks(pos)
+                    ax.set_xticklabels(nodes, rotation=90, fontsize='x-small')
+                    ax.margins(y=0.1)                                   # headroom for the triangles above the tallest bar
+                else:
+                    pos = np.arange(len(nodes))                         # worst node of the main iteration on top (after invert)
+                    ax.barh(pos, values, color=colors)
+                    ax.plot([values[k] for k in own_top_idx], pos[own_top_idx], linestyle='none', marker='<', markersize=4,
+                            color=marker_color, clip_on=False, transform=offset_copy(ax.transData, fig=fig, x=4, units='points'))
+                    ax.set_yticks(pos)
+                    ax.set_yticklabels(nodes, fontsize='x-small')
+                    if i_it == 0:
+                        ax.invert_yaxis()                               # shared y axis per row: invert once
+                    ax.margins(x=0.1)                                   # headroom for the triangles right of the longest bar
+
+                if iter_val == main_iter:
+                    ax.set_title(f'iter {iter_val} (ranking): {sub_label}', fontsize='small')
+                else:
+                    # note in the title, so it never overlaps a bar
+                    n_not_shown = len([n for n in own_top if n not in nodes])
+                    ax.set_title(f'iter {iter_val}: {sub_label}\n{n_not_shown} of iter {iter_val} top {n_highlight} not shown', fontsize='small')
+                ax.tick_params(axis='both', labelsize='x-small')
+
+        legend_handles = [Patch(facecolor=node_color_map[n], label=f'node {n}') for n in top_nodes]
+        legend_handles.append(Line2D([], [], linestyle='none', marker='v' if not transpose_plot_layout else '<', markersize=5,
+                                     color=marker_color, label=f'top {n_highlight} of that iteration'))
+        fig.legend(
+            handles=legend_handles,
+            loc='lower center',
+            bbox_to_anchor=(0.5, 0.0),
+            ncol=min(len(legend_handles), 8),
+            frameon=False,
+            fontsize='small',
+            title=f'Coloured: top {n_highlight} of any measure in iter {main_iter}',
+            title_fontsize='small',
+        )
+        fig_height = plot_height * n_rows
+        # suptitle 0.1 inch below the top edge (default y=0.98 is a share of the height and overlaps the panel titles in tall figures)
+        fig.suptitle(f'{title}\n{scen}, nodes selected and ordered by iter {main_iter}', fontsize='medium', y=1 - 0.1 / fig_height)
+        legend_rows = int(np.ceil(len(legend_handles) / 8))
+        plt.tight_layout(rect=[0, (0.35 + 0.22 * legend_rows) / fig_height, 1, 1])     # top = 1: tight_layout then reserves room for the suptitle itself
+
+        iter_tag = '-'.join(str(i) for i in sorted(iter_vals))
+        layout_tag = 'horiz' if transpose_plot_layout else 'vert'
+        self._save_figure(
+            os.path.join(self.dir_path_export, f'{export_name}_{scen}_iter{iter_tag}_{layout_tag}.png'),
+            plot_width * n_cols,
+            fig_height,
+        )
+        plt.close(fig)
+
+        return top_nodes
+
     def excfeedin_freq_TS(self,
-                        scen = 'pvalloc_LRG3_max',
+                        scen,
                         freq = 'weekly',
                         title = 'Excess Feed-in - Frequency Time Series',
                         export_name = 'excfeedin_freq_TS',
@@ -312,6 +489,7 @@ class WorstNodes(_PlotExportMixin):
                         iter_list: list = None,
                         y_label_excess = 'Excess feed-in (kWh)',
                         y_label_share = 'Share (%)',
+                        y_range_excess: tuple | None = None,        # (min, max) of the excess feed-in axis, e.g. (0, 650000); None = auto scale
                         excess_rgb_line = (214, 39, 40),
                         nodes_share_rgb_line = (31, 119, 180),
                         houses_share_rgb_line = (44, 160, 44),
@@ -409,6 +587,10 @@ class WorstNodes(_PlotExportMixin):
             ax1.set_ylabel(y_label_excess)
             ax2.set_ylabel(y_label_share)
             ax2.set_ylim(0, 100)
+            if y_range_excess is not None:
+                ax1.set_ylim(*y_range_excess)
+                if excess_vals.max() > y_range_excess[1]:
+                    print(f'excfeedin_freq_TS: iter {iter_label} excess feed-in peaks at {excess_vals.max():,.0f} kWh, above y_range_excess {y_range_excess} -> line cut off.')
             ax1.set_title(f'{title} (iter {iter_label})')
             ax1.legend(handles=[line1, line2, line3], loc=legend_loc)
             plt.tight_layout()
@@ -587,7 +769,7 @@ class BatteryBuffer_WorstWeek(_PlotExportMixin):
     #     plt.close()
 
     def maxbatterycap_to_buffer(self,
-                                scen = 'pvalloc_LRG3_max',
+                                scen = 'pvalloc_LRG7_fixpv2023_max_kev',
                                 nodes: list = None,
                                 start_date = '2025-01-01',
                                 n_days_buffer: int = 14,

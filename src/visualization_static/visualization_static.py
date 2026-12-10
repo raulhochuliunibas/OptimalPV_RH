@@ -892,11 +892,15 @@ class static_plotter_class:
                           iter = 8, 
                           hours_incl_list=list(range(4920 + 3*24, 4920 + 6*24)),
                           daynightbands = True,
+                          export_name = 'gridnode_feedin_threshold_HOY',   # file name without .png
+                          title = None,
+                          x_label = 'Hour of Year (HOY)',
+                          y_label = 'Feed-in at Node (kW)',
+                          y_range = None,                                   # (y_min, y_max) in kW; None = automatic from data + threshold
                           below_threshold_rgb = (31, 119, 180),
                           above_threshold_rgb = (214, 39, 40),
                           threshold_line_rgb = (0, 0, 0),
                           threshold_line_style = '--',
-
                           plot_width_func = None,
                           plot_height_func = None,
                           ):
@@ -1007,10 +1011,13 @@ class static_plotter_class:
         ax.axhline(threshold_value, color=rgb_to_mpl_color(threshold_line_rgb), linestyle=threshold_line_style, linewidth=1.0, label=f'kW_threshold = {threshold_value:.0f}')
 
         ax.set_xlim(float(x_values.min()) - 0.5, float(x_values.max()) + 0.5)
-        y_min = float(np.nanmin(values))
-        y_max = float(np.nanmax(values))
-        y_pad = max(10.0, 0.05 * (y_max - y_min if y_max > y_min else 1.0))
-        ax.set_ylim(min(y_min, threshold_value) - y_pad, max(y_max, threshold_value) + y_pad)
+        if y_range is None:
+            y_min = float(np.nanmin(values))
+            y_max = float(np.nanmax(values))
+            y_pad = max(10.0, 0.05 * (y_max - y_min if y_max > y_min else 1.0))
+            ax.set_ylim(min(y_min, threshold_value) - y_pad, max(y_max, threshold_value) + y_pad)
+        else:
+            ax.set_ylim(y_range[0], y_range[1])
 
         # add day/night bands if specified
         if daynightbands is True:
@@ -1047,12 +1054,12 @@ class static_plotter_class:
             for line in ax.lines:
                 line.set_zorder(3)
 
-        plt.xlabel('t (hours of year)')
-        plt.ylabel('Feed-in at node (kW)')
-        plt.title(f'Grid node {gridnode_to_plot}')
+        plt.xlabel(x_label)
+        plt.ylabel(y_label)
+        plt.title(f'Grid node: {gridnode_to_plot} - Iter:{iter}' if title is None else title)   # None = automatic title with the plotted node and iter
         plt.tight_layout()
         # plt.show()
-        self._save_figure(os.path.join(self.dir_path_export, 'gridnode_feedin_threshold_HOY.png'), plot_width, plot_height)
+        self._save_figure(os.path.join(self.dir_path_export, f'{export_name}.png'), plot_width, plot_height)
         plt.close()
 
     def plot_constrcapa_comparison(self,
@@ -1776,6 +1783,7 @@ class static_plotter_class:
         plt.tight_layout()
         # plt.show()
         self._save_figure(os.path.join(self.dir_path_export, f'{export_name}.png'), plot_width, plot_height)
+        plt.close()
 
 
     def plot_productionHOY_per_node_byiter(self, 
@@ -1878,7 +1886,8 @@ class static_plotter_class:
         plt.legend(title='Iteration')
         plt.tight_layout()
         # plt.show()
-        self._save_figure(os.path.join(self.dir_path_export, f'{export_name}.png'), plot_width, plot_height)    
+        self._save_figure(os.path.join(self.dir_path_export, f'{export_name}.png'), plot_width, plot_height)
+        plt.close()
 
         
     def plot_PVproduction_line(self,
@@ -1991,6 +2000,7 @@ class static_plotter_class:
             self._add_line_value_labels(plt.gca(), label_points, value_label_fmt)
         # plt.show()
         self._save_figure(os.path.join(self.dir_path_export, f'{export_name}.png'), plot_width, plot_height)
+        plt.close()
 
 
     def plot_ind_hist_contcharact_newinst(self,
