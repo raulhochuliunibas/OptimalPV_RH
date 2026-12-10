@@ -11,6 +11,7 @@ from src.postanalysis.post_utils import calendar_week_to_date
 from src.postanalysis.post_worstnode_worstweek import WorstNodes, BatteryBuffer_WorstWeek
 from src.postanalysis.post_econ_driven_constrcapa import EconDrivenConstrcapa
 from src.postanalysis.post_critical_nodes_details import CriticalNodesDetails
+from src.postanalysis.post_welfare_across_scen import WelfareAcrossScen
 
 
 @dataclass
@@ -31,14 +32,21 @@ class PostAnalysis(
     CriticalNodesDetails,
     WorstNodes,
     BatteryBuffer_WorstWeek,
-    EconDrivenConstrcapa
+    EconDrivenConstrcapa,
+    WelfareAcrossScen,
     ):
     def __init__(self, settings: PostAnalysis_Settings,):
         self.settings = settings
 
-        self.data_path               = os.path.join('C:', os.sep, 'Models', 'OptimalPV_RH', 'data')
-        self.dir_path_postanalysis   = os.path.join('C:', os.sep, 'Models', 'OptimalPV_RH', 'data', 'postanalysis')
-        self.dir_path_constrcapa_adj = os.path.join('C:', os.sep, 'Models', 'OptimalPV_RH', 'data', 'postanalysis', 'constracpa_adjustments')
+        # self.data_path               = os.path.join('C:', os.sep, 'Models', 'OptimalPV_RH', 'data')                                       # replaced: Windows-only path, the HPC run needs the folder it is started from
+        # self.dir_path_postanalysis   = os.path.join('C:', os.sep, 'Models', 'OptimalPV_RH', 'data', 'postanalysis')
+        # self.dir_path_constrcapa_adj = os.path.join('C:', os.sep, 'Models', 'OptimalPV_RH', 'data', 'postanalysis', 'constracpa_adjustments')
+        # run from the project root, as pvalloc_core / visual_core: C:\Models\OptimalPV_RH locally, $HOME/OptimalPV_RH on HPC (cd in the .sh)
+        self.data_path               = os.path.join(os.getcwd(), 'data')
+        if not os.path.isdir(os.path.join(self.data_path, 'pvalloc')):
+            raise FileNotFoundError(f'PostAnalysis: no data/pvalloc folder under {os.getcwd()} -> run from the project root (OptimalPV_RH).')
+        self.dir_path_postanalysis   = os.path.join(self.data_path, 'postanalysis')
+        self.dir_path_constrcapa_adj = os.path.join(self.data_path, 'postanalysis', 'constracpa_adjustments')
         self.dir_path_export         = self.dir_path_postanalysis
         for dir in [self.dir_path_postanalysis, self.dir_path_constrcapa_adj]:
             os.makedirs(dir, exist_ok=True)
@@ -52,7 +60,12 @@ class PostAnalysis(
 if __name__ == "__main__":
     # Example usage
     settings = PostAnalysis_Settings(
-        pvalloc_scen_list=['pvalloc_LRG7_fixpv2023_max_kev'],
+        pvalloc_scen_list=[
+            'pvalloc_LRG7_fixpv2023_max_kev',
+            'pvalloc_LRG7_fixpv2023_max_Bs8p0',
+            'pvalloc_LRG7_fixpv2023_max_Cs8p8',
+            'pvalloc_LRG7_fixpv2023_rnd',
+        ], 
         plot_show=True,
     )
     assert settings.pvalloc_scen_list, 'set PostAnalysis_Settings.pvalloc_scen_list'
@@ -148,9 +161,18 @@ if __name__ == "__main__":
             n_days_buffer = 60,
         )
 
-        # -- Welfare analysis - NPV based on construction capacity ------------------------------
-
-
+    # -- Welfare analysis - NPV based on construction capacity ------------------------------
+    # outside the scen loop: compares the reference scenario (BU) with the examined scenarios
+    post_analysis.welfare_across_scen(
+        ref_scen = 'pvalloc_LRG7_fixpv2023_max_kev',
+        # examined_scen_list = [],          # add B / C scenario folder names here once they are run
+        examined_scen_list = [              # B, C (paper MAIN variants); only on HPC so far -> a local run stops here with FileNotFoundError until they are downloaded
+            'pvalloc_LRG7_fixpv2023_max_Bs0p8',
+            'pvalloc_LRG7_fixpv2023_max_Cs8p8',
+        ],
+        # x_range = (0, 40),                # Rp/kWh; None = full data range
+        plot_width_func = 5, plot_height_func = 4,
+    )
 
 
     print(f"\n----- End of file: {os.path.basename(__file__)} -----")
