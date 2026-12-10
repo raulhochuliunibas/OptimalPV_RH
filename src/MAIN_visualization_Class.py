@@ -431,7 +431,7 @@ class Visualization(
     # RUN (many) PLOTS AT ONCE
     # ------------------------------------------------------------------------------------------------------
     def plot_ALL(self, plot_show: bool = True, plot_export: bool = True, 
-                 main_plots_only: bool = False,
+                 main_plots_only: bool = True,
                  main_plot_list = None
         ):
         default_main_plot_list = [
@@ -443,10 +443,6 @@ class Visualization(
                      'plot_ind_hist_NPV_freepartitions', 
                      'plot_ind_map_topo_egid',
                      ]
-        main_plot_list = main_plot_list if main_plot_list is not None else default_main_plot_list
-
-
-        # self.export_csvs_for_static_plots()
 
         plots_dict = {
             # init + sanity check plots
@@ -485,6 +481,10 @@ class Visualization(
             # # not yet / no longer working
             # # self.plot_ind_boxp_radiation_rng_sanitycheck,
         }
+
+
+        main_plot_list = main_plot_list if main_plot_list is not None else default_main_plot_list
+
 
         # decide what runs - and say it, so that "nothing ran" cannot go unnoticed ----------
         plot_names_all = list(plots_dict)
@@ -527,14 +527,6 @@ if __name__ == '__main__':
     visual_default = Visual_Settings(
         # pvalloc_scen_list                 = [
         #     'pvalloc_26nbfs_LRG_max', 
-        #     'pvalloc_26nbfs_LRG_max_histconstr_e40pv6', 
-
-        # #     # 'pvalloc_26nbfs_LRG_max_nokev', 
-        # #     # 'pvalloc_26nbfs_LRG_max_As8p0',
-        # #     # 'pvalloc_26nbfs_LRG_max_Bs0p8', 
-        # #     'pvalloc_26nbfs_LRG_max_Cs6p8', 
-        # #     'pvalloc_26nbfs_LRG_max_dynelecpri2023', 
-        # #     # 'pvalloc_26nbfs_LRG_rnd', 
         # ], 
         pvalloc_include_pattern_list       = [
             # 'pvalloc_26nbfs_LRG_*', 

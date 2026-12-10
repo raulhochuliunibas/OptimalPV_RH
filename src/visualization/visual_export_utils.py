@@ -1,7 +1,6 @@
 # python integrated packages
 import sys
 import os as os
-import glob
 import json
 import shutil
 
@@ -10,6 +9,7 @@ import polars as pl
 
 # own modules
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+from src.auxiliary_functions import print_to_logfile
 from src.visualization.visual_core import VisualizationCore
 
 
@@ -56,58 +56,34 @@ class VisualizationExportUtils(VisualizationCore):
 
 
     def export_csvs_for_static_plots(self, file_path_tuple_list=[
-        ('zMC1', 'pred_npv_inst_by_M', 'npv_df_1.parquet'),
+        ('pred_npv_inst_by_M', 'npv_df_1.parquet'),
     ], export_dir_path=None):
-        # Export scenario-specific files to the static visualization folder.
-        # Each tuple is interpreted as a path relative to data/pvalloc/<scen>/.
+        # Copy scenario files into one folder as <file>_<scen>.<ext>; parquet files are also written as csv.
+        # Each tuple is a path relative to the MC folder of the scenario (MC_subdir_for_plot, e.g. zMC1 or zMC1_OptimExpa).
+        # No search elsewhere in the scen folder: sanity_check_byEGID/ holds an npv_df_1 with different NPVs.
         export_dir_path = self.visual_sett.visual_static_export_path if export_dir_path is None else export_dir_path
         os.makedirs(export_dir_path, exist_ok=True)
 
         for scen in self.visual_sett.pvalloc_scen_list:
-            self.get_pvalloc_sett_output(pvalloc_scen_name=scen)
-            scen_root_path = os.path.join(self.visual_sett.data_path, 'pvalloc', scen)
+            if not self._set_mc_data_path_or_skip(scen):            # no zMC1* folder -> logged SKIP, as in the NPV histogram plot
+                continue
+            self.get_pvalloc_sett_output(pvalloc_scen_name = scen)
+            if not (self.pvalloc_scen.run_pvalloc_mcalgorithm_TF and not self.pvalloc_scen.run_gridoptimized_orderinst_TF and not self.pvalloc_scen.run_gridoptimized_expansion_TF):
+                print_to_logfile(f'\tSKIP scen (gridoptimized, not an MC scen): {scen}', self.visual_sett.log_name)
+                continue
 
             for path_tuple in file_path_tuple_list:
-                if isinstance(path_tuple, (str, bytes)):
-                    path_tuple = (path_tuple,)
-                if len(path_tuple) == 0:
-                    continue
+                path_tuple  = (path_tuple,) if isinstance(path_tuple, str) else tuple(path_tuple)
+                path_origin = os.path.join(self.visual_sett.mc_data_path, *path_tuple)
+                if not os.path.isfile(path_origin):
+                    raise FileNotFoundError(f'export_csvs_for_static_plots: missing for scen={scen}: {path_origin}')
 
-                path_tuple = tuple(str(part) for part in path_tuple if part not in (None, ''))
-                if len(path_tuple) == 0:
-                    continue
-
-                source_name = path_tuple[-1]
-                path_origin = os.path.join(scen_root_path, *path_tuple)
-
-                candidate_paths = []
-                if os.path.isfile(path_origin):
-                    candidate_paths.append(path_origin)
-                else:
-                    fallback_matches = glob.glob(
-                        os.path.join(scen_root_path, '**', source_name),
-                        recursive=True,
-                    )
-                    candidate_paths.extend(
-                        match for match in sorted(fallback_matches)
-                        if os.path.isfile(match)
-                    )
-
-                if not candidate_paths:
-                    print(f'Skipping missing export source for scen={scen}: {"/".join(path_tuple)}')
-                    continue
-
-                path_origin = candidate_paths[0]
                 file_stem, file_ext = os.path.splitext(os.path.basename(path_origin))
                 path_dest = os.path.join(export_dir_path, f'{file_stem}_{scen}{file_ext}')
+                shutil.copy2(path_origin, path_dest)
+                print_to_logfile(f'\texported {path_dest}', self.visual_sett.log_name)
 
-                if os.path.abspath(path_origin) == os.path.abspath(path_dest):
-                    continue
-
-                try:
-                    shutil.copy2(path_origin, path_dest)
-                    print(f'Copied CSV for static plots: {path_origin} -> {path_dest}')
-                except FileNotFoundError:
-                    print(f'Skipping missing export source for scen={scen}: {path_origin}')
-                except OSError as exc:
-                    print(f'Could not copy export source for scen={scen}: {path_origin} -> {path_dest} ({exc})')
+                if file_ext == '.parquet':
+                    path_dest_csv = os.path.join(export_dir_path, f'{file_stem}_{scen}.csv')
+                    pl.read_parquet(path_origin).write_csv(path_dest_csv)
+                    print_to_logfile(f'\texported {path_dest_csv}', self.visual_sett.log_name)

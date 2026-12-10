@@ -45,6 +45,9 @@ class PlotIndHistContcharactNewinst(VisualizationCore):
             if not self._set_mc_data_path_or_skip(scen):
                 continue
             self.get_pvalloc_sett_output(pvalloc_scen_name = scen)
+            if not (self.pvalloc_scen.run_pvalloc_mcalgorithm_TF and not self.pvalloc_scen.run_gridoptimized_orderinst_TF and not self.pvalloc_scen.run_gridoptimized_expansion_TF):
+                print_to_logfile(f'\tSKIP scen (gridoptimized, not an MC scen): {scen}', self.visual_sett.log_name)
+                continue
 
             # setup + import ----------
             colnames_binsize_tuples = self.visual_sett.plot_ind_XX_charact_newinst_specs['cols_cont_charact_inst_binsize']
@@ -54,7 +57,7 @@ class PlotIndHistContcharactNewinst(VisualizationCore):
 
             topo         = json.load(open(f'{self.visual_sett.mc_data_path}/topo_egid.json', 'r'))
             pred_inst_df = pl.read_parquet( f'{self.visual_sett.mc_data_path}/pred_inst_df.parquet')
-            npv_df       = pl.read_parquet( f'{self.visual_sett.mc_data_path}/npv_df.parquet')
+            npv_df       = pl.read_parquet( os.path.join(self.visual_sett.mc_data_path, 'pred_npv_inst_by_M', 'npv_df_1.parquet'))
 
 
             # add iter_round col if missing

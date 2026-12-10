@@ -31,6 +31,9 @@ class PlotIndBarCatgcharactNewinst(VisualizationCore):
             if not self._set_mc_data_path_or_skip(scen):
                 continue
             self.get_pvalloc_sett_output(pvalloc_scen_name = scen)
+            if not (self.pvalloc_scen.run_pvalloc_mcalgorithm_TF and not self.pvalloc_scen.run_gridoptimized_orderinst_TF and not self.pvalloc_scen.run_gridoptimized_expansion_TF):
+                print_to_logfile(f'\tSKIP scen (gridoptimized, not an MC scen): {scen}', self.visual_sett.log_name)
+                continue
 
             # setup + import ----------
             cols_catg_charact_inst  = self.visual_sett.plot_ind_XX_charact_newinst_specs['cols_catg_charact_inst']
@@ -216,7 +219,7 @@ class PlotIndBarCatgcharactNewinst(VisualizationCore):
 
             for i_iter, iter in enumerate(iter_list):
                 # df_iter = df_plot.loc[df_plot['iter_round'] == iter]
-                df_iter = df_plot.filter(df_plot['iter_round'] == iter)
+                df_iter = df_plot.filter(df_plot['iter_round'] == iter).unique(subset=['EGID'])     # one row per building (pred_inst_df has one row per roof partition)
 
                 for i_col, col in enumerate(cols_catg_charact_inst):
 

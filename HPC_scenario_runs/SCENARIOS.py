@@ -133,8 +133,8 @@ def create_MAIN_scen_list(scen_list          = None,
                       ),
     ]
 
+    f_scen_list = keep_scen_pattern_filter(f_scen_list, scen_pattern_filter)
     scen_list.extend(f_scen_list)
-    scen_list = keep_scen_pattern_filter(scen_list, scen_pattern_filter)
     
     return scen_list
 
@@ -169,11 +169,11 @@ def add_MAIN_subsidy_scen_list(scen_list          = None,
 
         make_scenario(default_scenario, 
                       name_dir_suffix = '_max_Bs0p4',
-                      GRIDspec_subsidy_name = 'Bs0p6',
+                      GRIDspec_subsidy_name = 'Bs0p4',
                       GRIDspec_reupdate_npv_df_TF = True, 
                       ),
         make_scenario(default_scenario, 
-                      name_dir_suffix = '_max_Bs0p4',
+                      name_dir_suffix = '_max_Bs0p6',
                       GRIDspec_subsidy_name = 'Bs0p6',
                       GRIDspec_reupdate_npv_df_TF = True, 
                       ),
@@ -258,7 +258,6 @@ def add_ADDITIONAL_scen_list(scen_list          = None,
                       TECspec_pvtarif_Rp_kWh   = 'pvtarif_entsoe.parquet',
                       TECspec_pvtarif_year     = 2025,
                       ),
-
         make_scenario(default_scenario,
                       name_dir_suffix = '_fixpv2023_gridoptim',
                       run_pvalloc_initalization_TF     = True,
@@ -269,8 +268,25 @@ def add_ADDITIONAL_scen_list(scen_list          = None,
                       ),
         make_scenario(default_scenario,
                       name_dir_suffix = '_fixpv2023_max_kev_histconstr_e40pv6', 
-                      CSTRspec_ext_constrcapa_path = os.path.join("postanalysis", "constracpa_adjustments", "constrcapa_pvalloc_LRG3_max_adj_13.parquet"),
-                    ),
+                      CSTRspec_ext_constrcapa_path = os.path.join("postanalysis", "constracpa_adjustments", "constrcapa_pvalloc_LRG7_fixpv2023_max_kev_adj_LRG7__e40pv6.parquet"),
+                      ),
+
+        make_scenario(default_scenario,
+                      name_dir_suffix = '_fixpv2023_w2019_max_kev', 
+                      WEAspec_weather_year = 2019,
+                      ),
+        make_scenario(default_scenario,
+                      name_dir_suffix = '_fixpv2023_w2020_max_kev', 
+                      WEAspec_weather_year = 2020,
+                      ),
+        make_scenario(default_scenario,
+                      name_dir_suffix = '_fixpv2023_w2021_max_kev',
+                        WEAspec_weather_year = 2021,
+                      ),
+        make_scenario(default_scenario,
+                        name_dir_suffix = '_fixpv2023_w2023_max_kev',
+                        WEAspec_weather_year = 2023,
+                      ),                  
 
         # DSO response
         make_scenario(default_scenario,
@@ -283,8 +299,9 @@ def add_ADDITIONAL_scen_list(scen_list          = None,
                       ),
     ]
 
+    f_scen_list = keep_scen_pattern_filter(f_scen_list, scen_pattern_filter)
     scen_list.extend(f_scen_list)
-    scen_list = keep_scen_pattern_filter(scen_list, scen_pattern_filter)
+    
     
     return scen_list
 
@@ -437,9 +454,6 @@ DEV_suffix_filters = [
 DEV_scen_list = keep_scen_pattern_filter(scen_list = DEV_scen_list, scen_pattern_filter = DEV_suffix_filters)
 
 
-for scen in DEV_scen_list:
-    print(scen.name_dir_export)
-
 
 
 
@@ -461,42 +475,63 @@ LRG_default_scen = make_scenario(pvalloc_Xnbfs_DEFAULT,
 
 LRG_scen_list = []
 
-fixed_pvt2023 = make_scenario(LRG_default_scen, name_dir_suffix = '_fixpv2023')
-LRG_scen_list = add_MAIN_subsidy_scen_list(scen_list = LRG_scen_list, default_scenario = fixed_pvt2023)
-
+fixed_pvt2023     = make_scenario(LRG_default_scen, name_dir_suffix = '_fixpv2023')
 add_fixed_pvt2023 = make_scenario(LRG_default_scen, name_dir_suffix = '')
+LRG_scen_list = add_MAIN_subsidy_scen_list(scen_list = LRG_scen_list, default_scenario = fixed_pvt2023)
 LRG_scen_list = add_ADDITIONAL_scen_list(  scen_list = LRG_scen_list, default_scenario = add_fixed_pvt2023)
 
-dynam_pvt2023 = make_scenario(LRG_default_scen, name_dir_suffix = '_hoypv2023',
+hoy_pvt2023 = make_scenario(LRG_default_scen, name_dir_suffix = '_hoypv2023',
                                                 TECspec_pvtarif_year     = 2023,
                                                 TECspec_pvtarif_Rp_kWh   = 'pvtarif_entsoe.parquet',)      
 LRG_scen_list = add_MAIN_subsidy_scen_list(scen_list = LRG_scen_list , 
-                                               default_scenario = dynam_pvt2023, 
+                                               default_scenario = hoy_pvt2023, 
                                                scen_pattern_filter = [
                                                    '_max_kev', 
                                                    '_max_nokev', 
+                                                   '_max_As8p0', 
                                                    '_max_Bs0p8', 
+                                                   '_max_Cs4p8',
                                                    '_max_Cs6p6', 
                                                    '_max_Cs6p8', 
                                                    '_max_Cs8p6', 
                                                    '_max_Cs8p8', 
                                                ])
-LRG_prepre_May25 = make_scenario(add_fixed_pvt2023, 
-                                 name_dir_suffix = '_preprepMay25_max_kev', 
-                                 name_dir_import = 'preprep_BLSO_15to24_extSolkatEGID__May25',
-                                 )   
-LRG_scen_list.append(LRG_prepre_May25)
+
+LRG_preprep_May26 = make_scenario(add_fixed_pvt2023, 
+                                 name_dir_suffix = '_preprepMay26', 
+                                 name_dir_import = 'preprep_BLSO_15to24_extSolkatEGID__May26',
+                                 )
+LRG_scen_list = add_MAIN_subsidy_scen_list(scen_list = LRG_scen_list , 
+                                               default_scenario = LRG_preprep_May26, 
+                                               scen_pattern_filter = [
+                                                   '_max_kev', 
+                                                   '_max_nokev', 
+                                                   '_max_As8p0',
+                                                   '_max_Bs0p8', 
+                                                   '_max_Cs4p8', 
+                                                   '_max_Cs8p8', 
+                                               ])
 
 
-print(f'\n\n\n ------')
-for i, scen in enumerate(LRG_scen_list):
-    print(f'{i+1:>3} {scen.name_dir_export}')
 
-for i in range(50):
-    print(f'python HPC_scenario_runs/pvalloc_LRG.py    {i}')
+# Selecting only relevant scens ----------------------
+LRG_scen_list = keep_scen_pattern_filter(scen_list = LRG_scen_list, 
+                                         scen_pattern_filter = [
+                                            #  '_fixpv2023_max_kev_histconstr_e40pv6', 
+                                            'hoypv2023_max_As8p0', 
+                                            'hoypv2023_max_Cs4p8', 
+                                            'fixpv2023_w2019_max_kev', 
+                                            'fixpv2023_w2020_max_kev', 
+                                            'fixpv2023_w2021_max_kev', 
+                                            'fixpv2023_w2023_max_kev', 
+                                         ])
+
+# for scen in LRG_scen_list:
+#     print(f"LRG_scen_list: {scen.name_dir_export}")
 
 
-# LRG X Scenarios
+
+# LRG X Scenarios --------------------------------------------
 if True: 
     # LRG 5 ----------------------------------------------------------------
 
@@ -583,6 +618,7 @@ if True:
 
 
 
+# XALL --------------------------------------------
 
 XLRG_default_scen = make_scenario(pvalloc_Xnbfs_DEFAULT,
                                     name_dir_export = 'pvalloc_46nbfs_XLRG',
@@ -605,7 +641,7 @@ XLRG_default_scen = make_scenario(pvalloc_Xnbfs_DEFAULT,
 
 
 XALL_default_scen = make_scenario(pvalloc_Xnbfs_DEFAULT,
-                                    name_dir_export = 'pvalloc_XALL_79nbfs',
+                                    name_dir_export = 'pvalloc_XALL7',
                                     bfs_numbers = [
                                         # RURAL 
                                         2612, 2889, 2883, 2621, 2622,
@@ -633,6 +669,53 @@ XALL_default_scen = make_scenario(pvalloc_Xnbfs_DEFAULT,
         ],
 )
 
+XALL_scen_list = []
+
+# fixed_pvt2023 = make_scenario(LRG_default_scen, name_dir_suffix = '_fixpv2023')
+xall_fixed_pvt2023 = make_scenario(XALL_default_scen, name_dir_suffix = '_fixpv2023')
+XALL_scen_list = add_MAIN_subsidy_scen_list(scen_list = XALL_scen_list, default_scenario = xall_fixed_pvt2023, 
+                                            scen_pattern_filter = [
+                                                '_max_kev',
+                                                # '_max_nokev',
+                                                # '_max_Bs0p8',
+                                                '_max_Cs8p8',
+                                                ])
+
+# add_fixed_pvt2023 = make_scenario(LRG_default_scen, name_dir_suffix = '')
+add_xall_fixed_pvt2023 = make_scenario(XALL_default_scen, name_dir_suffix = '')
+# XALL_scen_list = add_ADDITIONAL_scen_list(  scen_list = XALL_scen_list, default_scenario = add_xall_fixed_pvt2023, 
+#                                            scen_pattern_filter = [
+#                                                '_fixpv2023_gridoptim', 
+#                                                ])
+
+xall_hoy_pvt2023 = make_scenario(LRG_default_scen, name_dir_suffix = '_hoypv2023',
+                                                TECspec_pvtarif_year     = 2023,
+                                                TECspec_pvtarif_Rp_kWh   = 'pvtarif_entsoe.parquet',)      
+# XALL_scen_list = add_MAIN_subsidy_scen_list(scen_list = XALL_scen_list , 
+#                                                default_scenario = xall_hoy_pvt2023, 
+#                                                scen_pattern_filter = [
+#                                                    '_max_kev', 
+#                                                 #    '_max_nokev', 
+#                                                 #    '_max_Bs0p8', 
+#                                                 #    '_max_Cs6p6', 
+#                                                 #    '_max_Cs6p8', 
+#                                                 #    '_max_Cs8p6', 
+#                                                 #    '_max_Cs8p8', 
+#                                                ])
+
+XALL_preprep_May26 = make_scenario(add_xall_fixed_pvt2023, 
+                                 name_dir_suffix = '_preprepMay26', 
+                                 name_dir_import = 'preprep_BLSO_15to24_extSolkatEGID__May26',
+                                 )
+# XALL_scen_list = add_MAIN_subsidy_scen_list(scen_list = XALL_scen_list , 
+#                                                default_scenario = XALL_preprep_May26, 
+#                                                scen_pattern_filter = [
+#                                                    '_max_kev', 
+#                                                ])
+# for scen in XALL_scen_list:
+#     print(f"XALL_scen_list: {scen.name_dir_export}")
+
+
 
 
 # ==============================
@@ -645,6 +728,8 @@ def get_subscen_list(sub_scen_str = 'test'):
         return []
     elif sub_scen_str == 'LRG':
         return LRG_scen_list
+    elif sub_scen_str == 'XALL':
+        return XALL_scen_list
     elif sub_scen_str == 'DEV':
         return DEV_scen_list
     else:

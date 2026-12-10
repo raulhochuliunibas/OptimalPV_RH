@@ -1,6 +1,6 @@
 #!/bin/bash
 
-#SBATCH --job-name=VoSc30m12c18G                   #This is the name of your job
+#SBATCH --job-name=VoSc6h12c18G                   #This is the name of your job
 #SBATCH --cpus-per-task=12                  #This is the number of cores reserved
 #SBATCH --mem-per-cpu=18G              #This is the memory reserved per core.
 #Total memory reserved: 705GB

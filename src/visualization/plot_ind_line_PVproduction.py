@@ -21,7 +21,7 @@ from src.visualization.visual_core import VisualizationCore
 class PlotIndLinePVproduction(VisualizationCore):
     """Plot of the pvalloc_MC_algorithm stage."""
 
-    def plot_ind_line_PVproduction(self, plot_show: bool = True, plot_export: bool = True):
+    def plot_ind_line_PVproduction(self, agg_df_name: str = None, plot_show: bool = True, plot_export: bool = True):
 
         checkpoint_to_logfile('plot_ind_line_PVproduction', self.visual_sett.log_name)
 
@@ -401,7 +401,7 @@ class PlotIndLinePVproduction(VisualizationCore):
             # export plot data as csv              
             export_plot_data_df = pd.concat(export_plot_data_list, ignore_index=True)
             os.makedirs(f'{self.visual_sett.visual_static_export_path}', exist_ok=True)
-            export_df_name         = 'plot_agg_line_PVproduction___export_plot_data___'
+            export_df_name         = 'plot_agg_line_PVproduction___export_plot_data___' if agg_df_name is None else agg_df_name
             export_df_name_scenlen = f'{export_df_name}{len(self.visual_sett.pvalloc_scen_list)}scen'
             if os.path.exists(f'{self.visual_sett.visual_static_export_path}/{export_df_name_scenlen}.csv'):
                 n_agg_plots = len(glob.glob(f'{self.visual_sett.visual_static_export_path}/{export_df_name}{len(self.visual_sett.pvalloc_scen_list)}scen*.csv'))

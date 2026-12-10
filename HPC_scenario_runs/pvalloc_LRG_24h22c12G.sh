@@ -1,20 +1,20 @@
 #!/bin/bash
 
-#SBATCH --job-name=LRG36h22c32G                   #This is the name of your job
+#SBATCH --job-name=LRG24h22c32G                   #This is the name of your job
 #SBATCH --cpus-per-task=22                  #This is the number of cores reserved
-#SBATCH --mem-per-cpu=32G              #This is the memory reserved per core.
-#Total memory reserved: 705GB
+#SBATCH --mem-per-cpu=12G              #This is the memory reserved per core.
+#Total memory reserved: 264GB 
 
 # Are you sure that you need THAT much memory?
 
-#SBATCH --time=36:00:00        #This is the time that your task will run
-#SBATCH --qos=1week           #You will run in this queue
+#SBATCH --time=24:00:00        #This is the time that your task will run
+#SBATCH --qos=1day           #You will run in this queue
 
 # Paths to STDOUT or STDERR files should be absolute or relative to current working directory
 #SBATCH --output=stdouterr_files/myrun.oe%A_%a     #STDOUT and STDERR are written jointly to this file
 
 #You selected an array of jobs from 1 to 25 with 20 simultaneous jobs
-#SBATCH --array=1-35%35
+#SBATCH --array=1-6%6
 #SBATCH --mail-type=END,FAIL,TIME_LIMIT
 #SBATCH --mail-user=raul.hochuli@unibas.ch        #You will be notified via email when your task ends or fails
 
