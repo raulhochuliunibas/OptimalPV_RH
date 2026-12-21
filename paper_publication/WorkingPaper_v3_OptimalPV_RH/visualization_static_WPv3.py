@@ -89,7 +89,7 @@ if __name__ == "__main__":
 
         # Weather years: one red ramp, light -> dark with the weather year; BU (weather year 2022) is the prime red inside it.
         #   Checked as an ordinal ramp (dataviz validator: monotone lightness, steps >= 0.06 L apart, light end >= 2:1 on white)
-        #   for lines at full opacity -> plot_PVprod_WeaterRobustness_wrapper sets line_opacity = 1.0. Neighbouring steps are
+        #   for lines at full opacity -> plot_PVprod_WeatherRobustness_wrapper sets line_opacity = 1.0. Neighbouring steps are
         #   close (dE ~7), so the wrapper adds a marker per year. Close to fixpv2025 (salmon) / hoypv2023 (dark red): don't mix.
         'pvalloc_LRG7_fixpv2023_w2019_max_kev':     (254, 142, 133),    # light salmon
         'pvalloc_LRG7_fixpv2023_w2020_max_kev':     (250,  99,  92),    # coral
@@ -192,43 +192,80 @@ if __name__ == "__main__":
     #%% Graph WRAPPERS
     # ======================================================================
 
-    #%% HOY Line ==========================================================
-    def plot_gridnode_HOY_wrapper(plotter , plot_width = 8, plot_height = 4):
+    #%% BU HOY to Aggregated values ==========================================================
+    def plot_PVprod_BU_HOYtoAgg_wrapper(plotter , plot_width = None, plot_height = None,
+                                        n_iter_range_list_func = None,
+                                        show_value_lables = None, 
+                                        ):
         
-        plotter_func = plotter.copy()
-        plotter_func.plot_width  = plot_width
-        plotter_func.plot_height = plot_height
-        rgb_red     = ( 200, 50, 50)      # red (keep)     (200, 50, 50)
-        rgb_green   = (60, 180, 60)
-        rgb_yellow = (200, 140, 40)
-        rgb_grey  = (150, 150, 150)
-        rgb_nokev    = rgb_grey
+        plotter_BUsing = plotter.copy()
+        rgb_red =       (200, 50, 50)      # red (keep)     (200, 50, 50)
+        rgb_green =     (60, 180, 60)
+        rgb_yellow =    (200, 140, 40)
+        rgb_grey =      (150, 150, 150)
+        rgb_nokev =     rgb_grey
+
 
         # HOY
-        plotter_func.scen_default_color_map = {
-            'pvalloc_LRG7_fixpv2023_max_kev':      rgb_red,   
-            'pvalloc_LRG7_fixpv2023_max_nokev':    rgb_nokev
-        }
-
         for iter in [   
-             6, 
-             7, 
-             8, 
-             9, 
-             ]:
-            plotter_func.plot_gridnode_HOY( 
+            # 6, 
+            7, 8, 
+            # 9, 
+            ]:
+            plotter_BUsing.plot_gridnode_HOY( 
                 scen                = 'pvalloc_LRG7_fixpv2023_max_kev' ,
                 hours_incl_list     = list(range(4920 + 3*24, 4920 + 5*24)),
                 iter                = iter,
                 gridnode            = '524',      # '754',
-                export_name         = f"gridnode_feedin_threshold_HOY_iter{iter}",
+                export_name         = f"02_gridnode_feedin_threshold_HOY_iter{iter}",
                 # title               = f"Gridnode XY, Iter: {iter}",
                 below_threshold_rgb = rgb_green,
                 above_threshold_rgb = rgb_red,
                 y_range             = (0, 800), 
             )
-            
 
+        plotter_BUsing.scen_default_linedash_marker_map = {
+            'pvalloc_LRG7_fixpv2023_max_kev':     ('solid',  'o'),
+            'pvalloc_LRG7_fixpv2023_max_nokev':   ('solid', 'o'),        
+
+        }
+
+        niter_range_BUsing = [ n for n in range(1, 15+1) ]
+        # excess feedin
+        plotter_BUsing.scen_default_color_map = {
+            'pvalloc_LRG7_fixpv2023_max_kev':      rgb_red,   
+            'pvalloc_LRG7_fixpv2023_max_nokev':    rgb_nokev
+        }
+        plotter_BUsing.plot_PVproduction_line(
+            csv_file=PVprod_csv_file, 
+            scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev', 
+                                'pvalloc_LRG7_fixpv2023_max_nokev'],
+            n_iter_range_list= niter_range_BUsing,
+            export_name='03_line_PVproduction_0_Def_excfeedin',
+            y_col='feedin_atnode_loss_kW',
+            y_scaling= 1e6,
+            y_label='Agg. Excess Feed-in (GWh)',
+            title='Agg. Exc Feedin - Default',
+            # value_label_iters=False,   # None = no point-value tags (see show_value_labels)
+        )
+
+        # taken feedin
+        plotter_BUsing.scen_default_color_map = {
+            'pvalloc_LRG7_fixpv2023_max_kev':      rgb_green,   
+            'pvalloc_LRG7_fixpv2023_max_nokev':    rgb_nokev
+        }
+        plotter_BUsing.plot_PVproduction_line(
+            csv_file=PVprod_csv_file, 
+            scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev', 
+                                'pvalloc_LRG7_fixpv2023_max_nokev'],
+            n_iter_range_list= niter_range_BUsing,
+            export_name='03_line_PVproduction_0_Def_takenfeedin',
+            y_col='feedin_atnode_taken_kW',
+            y_scaling= 1e6,
+            y_label='Agg. Feed-in (GWh)',
+            title='Agg. Feed-in - Default',
+            # value_label_iters=False,   # None = no point-value tags (see show_value_labels)
+        )
 
 
     #%% PVProd Line ==========================================================
@@ -514,7 +551,7 @@ if __name__ == "__main__":
                 value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
             )
         
-    def plot_PVprod_Main_Rnd_GridOpt_wrapper(plotter, 
+    def plot_PVprod_Main_GridOpt_wrapper(plotter, 
                                                  plot_width = None, plot_height = None,
                                                  n_iter_range_list_func = None, 
                                                  show_value_lables = None,
@@ -629,7 +666,7 @@ if __name__ == "__main__":
                 # )
     
 
-    def plot_PVprod_WeaterRobustness_wrapper(plotter, 
+    def plot_PVprod_WeatherRobustness_wrapper(plotter, 
                                                  plot_width = None, plot_height = None,
                                                  n_iter_range_list_func = None, 
                                                  show_value_lables = None,
@@ -661,7 +698,7 @@ if __name__ == "__main__":
             # scen_list1 = [                                    # replaced: chronological order, so the legend reads as the light -> dark ramp
             #     'pvalloc_LRG7_fixpv2023_max_kev',
             #     'pvalloc_LRG7_fixpv2023_w2019_max_kev',
-            #     'pvalloc_LRG7_fixpv2023_w2020_max_kev',
+            #     'pvalloc_LRG7_fixpv2023_w2020_max_kev'
             #     'pvalloc_LRG7_fixpv2023_w2021_max_kev',
             #     'pvalloc_LRG7_fixpv2023_w2023_max_kev',
             #     ]
@@ -696,61 +733,148 @@ if __name__ == "__main__":
                 title='Agg. Feed-in',
                 value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
             )
+
+    def plot_PVprod_MiscRobustness_wrapper(plotter, 
+                                                 plot_width = None, plot_height = None,
+                                                 n_iter_range_list_func = None, 
+                                                 show_value_lables = None,
+                                                 ):
+            plotter_func = plotter.copy()
+            plotter_func.plot_width  = 8 if plot_width is None else plot_width
+            plotter_func.plot_height = 4 if plot_height is None else plot_height
+            n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+    
+            show_value_labels = False if show_value_lables is None else show_value_lables
+            value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+    
+    
+            # colours: red ramp by weather year (scen_default_color_map); it only stays distinct at full opacity
+            plotter_func.line_opacity = 1.0
+            # BU = reference (solid, no marker); weather years dashed, one marker each (neighbouring ramp steps are close in colour)
+            plotter_func.scen_default_linedash_marker_map = {
+                'pvalloc_LRG7_fixpv2023_max_kev':                       ('solid',  ''),
+                'pvalloc_LRG7_fixpv2023_max_nokev':                     ('dashed', 'o'),        
+                'pvalloc_LRG7_fixpv2023_rnd':                           ('dashed', 's'),    
+                'pvalloc_LRG7_fixpv2023_max_kev_histconstr_e40pv6':     ('dashed', '^'),   
+                'pvalloc_XALL7_fixpv2023_max_kev':                      ('dashed', 'o'),                         
+                'pvalloc_XALL7_fixpv2023_max_Cs8p8':                    ('dashed', 'D'),
+
+            }
+            # legend label: BU runs on weather year 2022, name it so the year sequence in the legend is complete
+            # plotter_func.simple_scen_name_mapping = {**plotter_func.simple_scen_name_mapping,
+            #                                          'pvalloc_LRG7_fixpv2023_max_kev': 'BU-W2022'}
+
+            # Main Misc -----------------------------------------------------------
+            scen_list1 = [
+                'pvalloc_LRG7_fixpv2023_max_kev', 
+                'pvalloc_LRG7_fixpv2023_max_nokev', 
+                'pvalloc_LRG7_fixpv2023_rnd', 
+                'pvalloc_LRG7_fixpv2023_max_kev_histconstr_e40pv6', 
+                'pvalloc_XALL7_fixpv2023_max_kev', 
+                'pvalloc_XALL7_fixpv2023_max_Cs8p8', 
+                ]
+            # Exceed Feedin
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scen_list1,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_8_miscrobustness_excfeedin',
+                y_col='feedin_atnode_loss_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Excess Feed-in (GWh)',
+                title='Agg. Exc Feedin',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+            # Taken Production
+            plotter_func.plot_PVproduction_line(
+                csv_file=PVprod_csv_file, 
+                scen_incl_list= scen_list1,
+                n_iter_range_list= n_iter_range_list_func,
+                export_name='line_PVproduction_8_miscrobustness_takenfeedin',
+                y_col='feedin_atnode_taken_kW',
+                y_scaling= 1e6,
+                y_label='Agg. Feed-in (GWh)',
+                title='Agg. Feed-in',
+                value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+            )
+    
+    
     #%% endregion ==========================================================      
 
+
+    #%% NPV hist ==========================================================
+
+
+    #%% endregion ==========================================================      
 
     # ======================================================================
     # Graphs in Paper
     # ======================================================================
-    PVprod_csv_file = 'plot_agg_line_PVproduction___LRG7261210___37scen.csv'
+    PVprod_csv_file  = 'plot_agg_line_PVproduction___LRG7261210___37scen.csv'
+    NPVhist_csv_file = 'plot_agg_hist_postsubsidy_NPV___LRG7261209___39scen.csv'
 
 
     # Standalone Graphs  ======================================================================
     
-    # plotter.copy_standalone_graphs_to_presentation_dir()
+    plotter.copy_standalone_graphs_to_presentation_dir()
 
-    # single house profile 
+
+    # Introductionary Graphs  ======================================================================
+
+
+    # single house profile  -------------------------------------------
     # - PV Profile
     # - Table with key characteristics (size, demand, roof size etc.)
     # --- plus a distribution for each metric for the appendix
 
-    plotter.plot_EGID_pvprod_demand_HOY(
-        export_name = 'plot_EGID_HOY_pvprod_demand_feedin',
-        plot_cols_incl_list= ['pvprod_kW', 'demand_kW', 'netfeedin_kW'],
-        scen = 'pvalloc_LRG7_fixpv2023_max_kev',
-        prod_rgb = (185, 150, 215),
-        feedin_rgb = (120, 170, 235),
-        demand_rgb = (204, 85, 0),
-        title = 'Profiles Single House',
-        x_label = 't (hours of year)',
-        y_label = 'kW',
-        y_lower_limit = -2,
-        y_upper_padding = 1.5,
-        plot_width_func=None,
-        plot_height_func=None,
-        )
+    #  PV profile + demand + net feedin (HOY) for a single house
+    # plotter.plot_EGID_pvprod_demand_HOY(
+    #     export_name = '01_plot_EGID_HOY_pvprod_demand_feedin',
+    #     plot_cols_incl_list= ['pvprod_kW', 'demand_kW', 'netfeedin_kW'],
+    #     scen = 'pvalloc_LRG7_fixpv2023_max_kev',
+    #     prod_rgb = (185, 150, 215),
+    #     feedin_rgb = (120, 170, 235),
+    #     demand_rgb = (204, 85, 0),
+    #     title = 'Profiles Single House',
+    #     x_label = 't (hours of year)',
+    #     y_label = 'kW',
+    #     y_lower_limit = -2,
+    #     y_upper_padding = 1.5,
+    #     plot_width_func=None,
+    #     plot_height_func=None,
+    #     )
         
 
-    plot_gridnode_HOY_wrapper(plotter, plot_width = 2, plot_height = 4)
+    # BU node excess feedin from HOY to aggregated ------------------------------
+    plot_PVprod_BU_HOYtoAgg_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
 
-    # SELECTED  Excess Feedin + PV Production tables ======================================================================
+    plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_kev',
+                    export_name='NPVhist_LRG7_bu', 
+                    title= 'NPV Dist. - BU',
+                    csv_file         = NPVhist_csv_file,
+                    npv_col          = 'NPV_uid',       # after subsidy / penalty; for BU equal to 'NPV_uid_before_subsidy'
+                    npv_hist_xrange  = (-10000, 50000),
+                    plot_width_func  = 5,
+                    plot_height_func = 4,
+                    ) # npv_hist_xrange 
+
+
+    # MAIN SELECTED ======================================================================
     # Scenario Analysis (Excess Feedin, Histogramms, Charachteristics)
-    plot_PVprod_BU_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,
-                           n_iter_range_list_func = [ n for n in range(1, 31) ], 
-                           show_value_lables = False, 
-                           )
-
-    # plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_kev',   export_name='NPVhist_LRG7_bu', title= 'NPV Dist. - BU', ) # npv_hist_xrange 
     # plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_nokev', export_name='NPVhist_LRG7_nosub', title= 'NPV Dist. - NOSUB', ) # npv_hist_xrange  
-
-
-
     
     plot_PVprod_MainSelection_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
 
     plot_PVprod_Main_Rnd_GridOpt_wrapper(plotter, n_iter_range_list_func = [ n for n in range(1, 12) ], 
 
                                          plot_width= 4.2,  plot_height=3.2,)
+    plot_PVprod_HOYvsFIX_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+
+    plot_PVprod_WeatherRobustness_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+
+    plot_PVprod_MiscRobustness_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+
+
 
     # characteristics all main subs => VISUAL
     # excess feedin -> hoy to pvprod line graph VISUAL
