@@ -865,9 +865,20 @@ if __name__ == "__main__":
     
     plot_PVprod_MainSelection_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
 
-    plot_PVprod_Main_Rnd_GridOpt_wrapper(plotter, n_iter_range_list_func = [ n for n in range(1, 12) ], 
+    plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_sAs8p0',
+                    export_name='', 
+                    title= 'NPV Dist. - BU',
+                    csv_file         = NPVhist_csv_file,
+                    npv_col          = 'NPV_uid',       # after subsidy / penalty; for BU equal to 'NPV_uid_before_subsidy'
+                    npv_hist_xrange  = (-10000, 50000),
+                    plot_width_func  = 5,
+                    plot_height_func = 4,
+                    ) # npv_hist_xrange 
 
+    plot_PVprod_Main_GridOpt_wrapper(plotter, 
+                                    #  n_iter_range_list_func = [ n for n in range(1, 12) ], 
                                          plot_width= 4.2,  plot_height=3.2,)
+    
     plot_PVprod_HOYvsFIX_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
 
     plot_PVprod_WeatherRobustness_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
@@ -896,26 +907,28 @@ if __name__ == "__main__":
 
 
 
-    # ======================================================================
-    # Appendix and or Exploration 
-    # ======================================================================
+    # # ======================================================================
+    # # Appendix and or Exploration 
+    # # ======================================================================
 
-    # PVprod_csv_file = 'plot_agg_line_PVproduction___LRG7261112___31scen.csv'
+    # # PVprod_csv_file = 'plot_agg_line_PVproduction___LRG7261112___31scen.csv'
 
 
-    # COMPARISON - Excess Feedin + PV Production tables ===========================================
-    plot_PVprod_all_SUBS_wrapper(plotter, plot_width= 4.8,  plot_height=5.2, )
+    # # COMPARISON - Excess Feedin + PV Production tables ===========================================
+    # plot_PVprod_all_SUBS_wrapper(plotter, plot_width= 4.8,  plot_height=5.2, )
 
     
 
-    # HOY vs FIXED FIT ======================================================================   
-    plot_PVprod_HOYvsFIX_wrapper(plotter, plot_width= 4.8,  plot_height=5.2,)
+    # # HOY vs FIXED FIT ======================================================================   
+    # plot_PVprod_HOYvsFIX_wrapper(plotter, plot_width= 4.8,  plot_height=5.2,)
 
 
-    # Weather Robustness ======================================================================
-    plot_PVprod_WeaterRobustness_wrapper(plotter, plot_width= 4.8,  plot_height=5.2,)
+    # # Weather Robustness ======================================================================
+    # plot_PVprod_WeatherRobustness_wrapper(plotter, plot_width= 4.8,  plot_height=4.8,)
 
 
+    # # Misc Robustness / Sensitivity ======================================================================
+    # plot_PVprod_MiscRobustness_wrapper(plotter, plot_width= 4.8,  plot_height=4.8,)
 
 
     print(f'\n*************************\n**** end plots {__file__} ****\n*************************\n')

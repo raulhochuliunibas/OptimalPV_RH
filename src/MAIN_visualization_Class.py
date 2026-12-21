@@ -23,6 +23,7 @@ from src.visualization.plot_ind_line_productionHOY_per_EGID import PlotIndLinePr
 from src.visualization.plot_ind_hist_cols_HOYagg_per_EGID import PlotIndHistColsHOYaggPerEGID
 from src.visualization.plot_ind_line_PVproduction import PlotIndLinePVproduction
 from src.visualization.plot_ind_hist_NPV_freepartitions import PlotIndHistNPVFreepartitions
+from src.visualization.plot_ind_hist_postsubsidy_NPV import PlotIndHistPostsubsidyNPV
 from src.visualization.plot_ind_line_gridPremiumHOY_per_node import PlotIndLineGridPremiumHOYPerNode
 from src.visualization.plot_ind_line_gridPremium_structure import PlotIndLineGridPremiumStructure
 from src.visualization.plot_ind_lineband_contcharact_newinst import PlotIndLinebandContcharactNewinst
@@ -193,6 +194,10 @@ class Visual_Settings:
             # ('filter_tag__eastwest_80pr', 7500),
         }
     })
+    plot_ind_hist_postsubsidy_NPV_specs: Dict          = field(default_factory=lambda: {
+        'nbins': 50,
+        'hist_opacity': 0.5,
+    })
 
 
     plot_ind_map_topo_egid_specs: Dict                      = field(default_factory=lambda: {
@@ -361,6 +366,7 @@ class Visualization(
     PlotIndHistColsHOYaggPerEGID,
     PlotIndLinePVproduction,
     PlotIndHistNPVFreepartitions,
+    PlotIndHistPostsubsidyNPV,
     PlotIndLineGridPremiumHOYPerNode,
     PlotIndLineGridPremiumStructure,
     PlotIndLinebandContcharactNewinst,
@@ -440,7 +446,8 @@ class Visualization(
                      'plot_ind_hist_contcharact_newinst', 
                      'plot_ind_bar_catgcharact_newinst', 
                      'plot_ind_var_summary_stats', 
-                     'plot_ind_hist_NPV_freepartitions', 
+                     'plot_ind_hist_NPV_freepartitions',
+                     'plot_ind_hist_postsubsidy_NPV',
                      'plot_ind_map_topo_egid',
                      ]
 
@@ -458,6 +465,7 @@ class Visualization(
             'plot_ind_hist_cols_HOYagg_per_EGID':          self.plot_ind_hist_cols_HOYagg_per_EGID,
             'plot_ind_line_PVproduction':                  self.plot_ind_line_PVproduction,
             'plot_ind_hist_NPV_freepartitions':            self.plot_ind_hist_NPV_freepartitions,
+            'plot_ind_hist_postsubsidy_NPV':               self.plot_ind_hist_postsubsidy_NPV,
             'plot_ind_line_gridPremiumHOY_per_node':       self.plot_ind_line_gridPremiumHOY_per_node,
             'plot_ind_line_gridPremium_structure':         self.plot_ind_line_gridPremium_structure,            
 

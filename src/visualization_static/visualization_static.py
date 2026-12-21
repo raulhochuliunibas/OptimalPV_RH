@@ -568,22 +568,34 @@ class static_plotter_class:
                                         positive_rgb = (31, 119, 180),
                                         plot_width_func = None,
                                         plot_height_func = None,
+                                        csv_file = None,                       # e.g. 'plot_agg_hist_postsubsidy_NPV___LRG7261209___39scen.csv' (in self.dir_path); None = npv_df_1_{scen}.parquet as before
+                                        npv_col = 'NPV_uid_before_subsidy',    # column to plot; the csv also holds 'NPV_uid' (after subsidy / penalty)
                                         ):
 
             # npv_df = pd.read_parquet(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'npv_df.parquet'))
-            npv_df = pd.read_parquet(os.path.join(self.dir_path, f'npv_df_1_{scen}.parquet'))
+            if csv_file is None:
+                npv_df = pd.read_parquet(os.path.join(self.dir_path, f'npv_df_1_{scen}.parquet'))
+            else:
+                # csv of plot_ind_hist_postsubsidy_NPV (MAIN_visualization): one row per EGID per scen, latest npv_df version per EGID.
+                # Not copied to dir_path_export (_copy_csv_to_export): the file holds all scenarios (~220 MB).
+                npv_df = pd.read_csv(os.path.join(self.dir_path, csv_file), usecols=['scen', npv_col])
+                if scen not in set(npv_df['scen']):
+                    raise ValueError(f'NPVhist: scen {scen} not in {csv_file}')
+                npv_df = npv_df.loc[npv_df['scen'] == scen]
 
-            if 'NPV_uid_before_subsidy' not in npv_df.columns:
-                print("Column 'NPV_uid_before_subsidy' not found in npv_df.")
+            # if 'NPV_uid_before_subsidy' not in npv_df.columns:     # generalised to npv_col
+            if npv_col not in npv_df.columns:
+                print(f"Column '{npv_col}' not found in npv_df.")
                 return
 
-            df_plot = npv_df.loc[npv_df['NPV_uid_before_subsidy'].notna(), ['NPV_uid_before_subsidy']].copy()
+            # df_plot = npv_df.loc[npv_df['NPV_uid_before_subsidy'].notna(), ['NPV_uid_before_subsidy']].copy()   # generalised to npv_col
+            df_plot = npv_df.loc[npv_df[npv_col].notna(), [npv_col]].copy()
             if df_plot.empty:
-                print("No values found in 'NPV_uid_before_subsidy' for histogram.")
+                print(f"No values found in '{npv_col}' for histogram.")
                 return
 
-            mean_val = df_plot['NPV_uid_before_subsidy'].mean()
-            median_val = df_plot['NPV_uid_before_subsidy'].median()
+            mean_val = df_plot[npv_col].mean()
+            median_val = df_plot[npv_col].median()
 
             def rgb_to_mpl_color(rgb_value):
                 if not isinstance(rgb_value, (list, tuple, np.ndarray)) or len(rgb_value) != 3:
@@ -600,7 +612,8 @@ class static_plotter_class:
             plot_height = self.plot_height if plot_height_func is None else plot_height_func
 
 
-            values = df_plot['NPV_uid_before_subsidy'].to_numpy()
+            # values = df_plot['NPV_uid_before_subsidy'].to_numpy()   # generalised to npv_col
+            values = df_plot[npv_col].to_numpy()
             data_min = float(np.nanmin(values))
             data_max = float(np.nanmax(values))
             hist_range = (data_min, data_max)
