@@ -499,10 +499,14 @@ class WorstNodes(_PlotExportMixin):
                         plot_width_func = None,
                         plot_height_func = None,):
 
-        if freq not in ('daily', 'weekly'):
-            raise ValueError("freq must be 'daily' or 'weekly'")
-        period_hours = 24 if freq == 'daily' else 24 * 7
-        x_label = 'Day of year' if freq == 'daily' else 'Week of year'
+        # if freq not in ('daily', 'weekly'):                                        # 'hourly' added
+        #     raise ValueError("freq must be 'daily' or 'weekly'")
+        # period_hours = 24 if freq == 'daily' else 24 * 7
+        # x_label = 'Day of year' if freq == 'daily' else 'Week of year'
+        if freq not in ('hourly', 'daily', 'weekly'):
+            raise ValueError("freq must be 'hourly', 'daily' or 'weekly'")
+        period_hours = {'hourly': 1, 'daily': 24, 'weekly': 24 * 7}[freq]
+        x_label = {'hourly': 'Hour of year', 'daily': 'Day of year', 'weekly': 'Week of year'}[freq]
 
         iter_vals = self._resolve_iter_list(scen, iter_list)
         topo_counts = self._topo_egid_counts(scen)
@@ -600,6 +604,33 @@ class WorstNodes(_PlotExportMixin):
                 plot_height,
             )
             plt.close()
+
+            # LaTeX table of the plotted values, same file name as the png; style as the tables in WPv3 main.tex (|l r r|, \hline, ' as thousands separator)
+            period_col = {'hourly': 'Hour', 'daily': 'Day', 'weekly': 'Week'}[freq]
+            tex_rows = [
+                f"    {int(p)} & {e:,.0f}".replace(',', "'") + f" & {n:.1f} & {h:.1f} \\\\"
+                for p, e, n, h in zip(periods, excess_vals, node_share_vals, house_share_vals)
+            ]
+            scen_tex = scen.replace('_', r'\_')
+            tex_lines = [
+                r'\begin{table}[thb!]',
+                r'    \centering',
+                r'    \scriptsize    % 53 weekly rows: \footnotesize is ~1 cm too tall for one page in WPv3 (12pt, 3.4 cm margins)',
+                r'\begin{tabular}{|l r r r|}',
+                r'    \hline',
+                rf'    \textbf{{{period_col}}} & \textbf{{Excess feed-in (kWh)}} & \textbf{{Nodes (\%)}} & \textbf{{Houses (\%)}} \\',
+                r'    \hline',
+                *tex_rows,
+                r'    \hline',
+                r'\end{tabular}',
+                rf'    \caption{{{{\footnotesize {freq.capitalize()} excess feed-in and share of grid nodes / houses with excess feed-in, {scen_tex}, iteration {iter_label}. Nodes: share of grid nodes with excess feed-in in the {period_col.lower()}; Houses: share of houses connected to these nodes.}}}}',
+                rf'    \label{{tab:{export_name}_{freq}_{scen}_iter{iter_label}}}',
+                r'\end{table}',
+            ]
+            tex_path = os.path.join(self.dir_path_export, f'{export_name}_{freq}_{scen}_iter{iter_label}.tex')
+            with open(tex_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(tex_lines) + '\n')
+            print(f'LaTeX file written: {tex_path}')
 
 
 class BatteryBuffer_WorstWeek(_PlotExportMixin):
@@ -890,128 +921,434 @@ class BatteryBuffer_WorstWeek(_PlotExportMixin):
         plt.close()
 
 
-    def maxbatterycap_to_buffer(self,
-                                scen = 'pvalloc_LRG7_fixpv2023_max_kev',
-                                nodes: list = None,
-                                start_date = '2025-01-01',
-                                n_days_buffer: int = 14,
-                                title = 'Battery Buffer Capacity',
-                                export_name = 'maxbatterycap_to_buffer',
-                                x_label_capacity = 'Buffer duration (days)',
-                                x_label_empty = 'Days until battery empties',
-                                y_label = 'Battery capacity needed (kWh)',
-                                linewidth = 1.5,
-                                marker = 'o',
-                                opacity = 0.6,
-                                legend_loc = 'upper left',
-                                plot_width_func = None,
-                                plot_height_func = None,):
+    # replaced by maxbatterycap_to_buffer_private (left panel) and maxbatterycap_DSO_avoid_gridupgrade; the 'time to fully discharge' panel is dropped
+    # def maxbatterycap_to_buffer(self,
+    #                             scen = 'pvalloc_LRG7_fixpv2023_max_kev',
+    #                             nodes: list = None,
+    #                             start_date = '2025-01-01',
+    #                             n_days_buffer: int = 14,
+    #                             title = 'Battery Buffer Capacity',
+    #                             export_name = 'maxbatterycap_to_buffer',
+    #                             x_label_capacity = 'Buffer duration (days)',
+    #                             x_label_empty = 'Days until battery empties',
+    #                             y_label = 'Battery capacity needed (kWh)',
+    #                             linewidth = 1.5,
+    #                             marker = 'o',
+    #                             opacity = 0.6,
+    #                             legend_loc = 'upper left',
+    #                             plot_width_func = None,
+    #                             plot_height_func = None,):
 
-        gridnode_df = pl.read_parquet(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'gridnode_df.parquet'))
-        topo = json.load(open(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'topo_egid.json'), 'r'))
-        topo_df_list = []
-        for k,v in topo.items():
-            rows = {
+    #     gridnode_df = pl.read_parquet(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'gridnode_df.parquet'))
+    #     topo = json.load(open(os.path.join(self.data_path, 'pvalloc', scen, 'zMC1', 'topo_egid.json'), 'r'))
+    #     topo_df_list = []
+    #     for k,v in topo.items():
+    #         rows = {
+    #             'EGID':         k,
+    #             'grid_node':    v.get('grid_node'),
+    #             'inst_TF':      v['pv_inst']['inst_TF']
+    #             }
+    #         topo_df_list.append(rows)
+    #     topo_df = pl.DataFrame(topo_df_list)
+
+
+    #     if nodes is None:
+    #         nodes = (
+    #             gridnode_df
+    #             .group_by('grid_node')
+    #             .agg(pl.col('feedin_atnode_loss_kW').sum().alias('total_loss_kW'))
+    #             .sort('total_loss_kW', descending=True)
+    #             .head(5)
+    #             .get_column('grid_node')
+    #             .to_list()
+    #         )
+
+    #     t_max = int(gridnode_df.get_column('t_int').max())
+    #     start_ts = pd.Timestamp(start_date)
+    #     year_start = pd.Timestamp(year=start_ts.year, month=1, day=1)
+    #     t_start = int((start_ts - year_start) / pd.Timedelta(hours=1)) + 1
+    #     if not (1 <= t_start <= t_max):
+    #         raise ValueError(f'start_date {start_date} falls outside the available t_int range (1..{t_max}) for scen {scen}.')
+
+    #     days_range = list(range(1, n_days_buffer + 1))
+    #     node_colors = dict(zip(nodes, sns.color_palette(n_colors=len(nodes))))
+
+    #     capacities_by_node = {}
+    #     empty_days_by_node = {}
+
+    #     for node in nodes:
+    #         node_df = (
+    #             gridnode_df
+    #             .filter(pl.col('grid_node') == node)
+    #             .sort('t_int')
+    #             .to_pandas()
+    #             .set_index('t_int')
+    #             .reindex(range(1, t_max + 1), fill_value=0.0)
+    #         )
+    #         loss_hourly = node_df['feedin_atnode_loss_kW'].to_numpy()
+    #         # netdemand_kW already reflects demand net of self-consumption; only the
+    #         # positive part draws down the battery, negative hours (still exporting) don't.
+    #         drain_cumsum = np.cumsum(node_df['netdemand_kW'].clip(lower=0).to_numpy())
+
+    #         n_pv_houses_node = topo_df.filter(
+    #             (pl.col('grid_node') == node) & 
+    #             (pl.col('inst_TF') == True)
+    #         ).get_column('EGID').count()
+
+    #         capacities = []
+    #         empty_days = []
+    #         for d in days_range:
+    #             window_end = t_start + d * 24 - 1
+    #             capacity = float(loss_hourly[t_start - 1: window_end].sum())
+
+    #             capacities.append(capacity / n_pv_houses_node if n_pv_houses_node > 0 else np.nan)
+
+    #             window_end_idx = min(window_end, t_max)
+    #             base_cum = drain_cumsum[window_end_idx - 1] if window_end_idx >= 1 else 0.0
+    #             future_cum = drain_cumsum[window_end_idx:] - base_cum
+    #             idx = np.searchsorted(future_cum, capacity, side='left')
+
+    #             if capacity <= 0:
+    #                 empty_days.append(0.0)
+    #             elif idx >= len(future_cum):
+    #                 empty_days.append(np.nan)
+    #             else:
+    #                 prev_cum = future_cum[idx - 1] if idx > 0 else 0.0
+    #                 step_drain = future_cum[idx] - prev_cum
+    #                 frac = (capacity - prev_cum) / step_drain if step_drain > 0 else 1.0
+    #                 empty_days.append((idx + frac) / 24.0)
+
+    #         capacities_by_node[node] = capacities
+    #         empty_days_by_node[node] = empty_days
+
+    #     plot_width = self.plot_width if plot_width_func is None else plot_width_func
+    #     plot_height = self.plot_height if plot_height_func is None else plot_height_func
+    #     fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(plot_width * 2, plot_height), sharey=True)
+
+    #     for node in nodes:
+    #         color = node_colors[node]
+    #         ax_left.plot(days_range, capacities_by_node[node], color=color, marker=marker, linewidth=linewidth, alpha=opacity, label=f'node {node}')
+    #         ax_right.plot(empty_days_by_node[node], capacities_by_node[node], color=color, marker=marker, linewidth=linewidth, alpha=opacity)
+
+    #     ax_left.set_xlabel(x_label_capacity)
+    #     ax_left.set_ylabel(y_label)
+    #     ax_left.set_title('Capacity to buffer excess feed-in')
+    #     ax_left.set_xlim(1, n_days_buffer)
+    #     ax_left.legend(loc=legend_loc)
+
+    #     ax_right.set_xlabel(x_label_empty)
+    #     ax_right.set_title('Time to fully discharge')
+
+    #     fig.suptitle(f'{title} ({scen}, start {start_ts.date()})')
+    #     plt.tight_layout()
+    #     self._save_figure(
+    #         os.path.join(self.dir_path_export, f'{export_name}_{scen}.png'),
+    #         plot_width * 2,
+    #         plot_height,
+    #     )
+    #     plt.close()
+
+
+    def maxbatterycap_to_buffer_private(self,
+                                        node_date_dict: dict,
+                                        scen = 'pvalloc_LRG7_fixpv2023_max_kev',
+                                        iter_list: list = None,
+                                        n_days_buffer: int = 14,
+                                        fig_n_col: int = 2,
+                                        share_y_axis: bool = True,
+                                        title = 'Battery Buffer Capacity',
+                                        export_name = 'maxbatterycap_to_buffer_private',
+                                        x_label = 'Buffer duration (days)',
+                                        y_label = 'Battery capacity needed per PV house (kWh)',
+                                        linewidth = 1.5,
+                                        marker = 'o',
+                                        opacity = 0.6,
+                                        legend_loc = 'upper left',
+                                        plot_width_func = None,
+                                        plot_height_func = None,):
+        """
+        Battery a private PV house needs to store all excess feed-in of its node (feedin_atnode_loss_kW, kWh per PV house)
+        for 1..n_days_buffer days, starting at the node's own date: node_date_dict = {'751': '2025-07-17', ...}
+        (str or pd.Timestamp; only month / day / hour count, t_int is the hour of the year).
+        One subplot per item of iter_list, at most fig_n_col subplots per row, as many rows as needed:
+          None -> zMC1/gridnode_df.parquet (final state), PV houses = inst_TF in topo_egid.json
+          i    -> pred_gridprem_node_by_M/gridnode_df_{i}.parquet, written at the START of iteration i (installations up to i-1),
+                  PV houses = pre-existing (info_source pv_df) + built by the model with iter_round < i (pred_inst_df.parquet)
+        plot_width_func / plot_height_func: size of ONE subplot.
+        """
+        if not node_date_dict:
+            raise ValueError('maxbatterycap_to_buffer_private: node_date_dict is empty.')
+        iter_vals = [None] if iter_list is None else list(iter_list)
+        if not iter_vals:
+            raise ValueError('maxbatterycap_to_buffer_private: iter_list is empty.')
+
+        mc_path = os.path.join(self.data_path, 'pvalloc', scen, 'zMC1')
+
+        # houses with PV status and build iteration ----------
+        topo = json.load(open(os.path.join(mc_path, 'topo_egid.json'), 'r'))
+        topo_df = pl.DataFrame([
+            {
                 'EGID':         k,
                 'grid_node':    v.get('grid_node'),
-                'inst_TF':      v['pv_inst']['inst_TF']
-                }
-            topo_df_list.append(rows)
-        topo_df = pl.DataFrame(topo_df_list)
+                'inst_TF':      v['pv_inst']['inst_TF'],
+                'info_source':  v['pv_inst']['info_source'],
+            } for k, v in topo.items()
+        ])
+        pred_inst_egid = (
+            pl.read_parquet(os.path.join(mc_path, 'pred_inst_df.parquet'), columns=['EGID', 'iter_round'])
+            .group_by('EGID')
+            .agg([
+                pl.col('iter_round').n_unique().alias('n_iter_round'),
+                pl.col('iter_round').first().cast(pl.Int64).alias('iter_round'),
+            ])
+        )
+        multi_iter = pred_inst_egid.filter(pl.col('n_iter_round') > 1).get_column('EGID').to_list()
+        if multi_iter:
+            raise ValueError(f'maxbatterycap_to_buffer_private: {len(multi_iter)} houses of {scen} have more than one iter_round in pred_inst_df, e.g. {multi_iter[:5]}.')
+        topo_df = topo_df.join(pred_inst_egid.drop('n_iter_round'), on='EGID', how='left')
+        no_iter = topo_df.filter((pl.col('info_source') == 'alloc_algorithm') & pl.col('iter_round').is_null()).get_column('EGID').to_list()
+        if no_iter:
+            raise ValueError(f'maxbatterycap_to_buffer_private: {len(no_iter)} houses of {scen} are built by the model in topo_egid.json but have no iter_round in pred_inst_df, e.g. {no_iter[:5]}.')
 
+        if any(i is not None for i in iter_vals):
+            trange = pl.read_parquet(os.path.join(mc_path, 'trange_prediction.parquet'))
 
-        if nodes is None:
-            nodes = (
-                gridnode_df
-                .group_by('grid_node')
-                .agg(pl.col('feedin_atnode_loss_kW').sum().alias('total_loss_kW'))
-                .sort('total_loss_kW', descending=True)
-                .head(5)
-                .get_column('grid_node')
-                .to_list()
-            )
-
-        t_max = int(gridnode_df.get_column('t_int').max())
-        start_ts = pd.Timestamp(start_date)
-        year_start = pd.Timestamp(year=start_ts.year, month=1, day=1)
-        t_start = int((start_ts - year_start) / pd.Timedelta(hours=1)) + 1
-        if not (1 <= t_start <= t_max):
-            raise ValueError(f'start_date {start_date} falls outside the available t_int range (1..{t_max}) for scen {scen}.')
+        # start hour (t_int) per node, as in the old maxbatterycap_to_buffer ----------
+        nodes = list(node_date_dict.keys())
+        start_by_node = {}
+        for node, start_date in node_date_dict.items():
+            start_ts = pd.Timestamp(start_date)
+            year_start = pd.Timestamp(year=start_ts.year, month=1, day=1)
+            start_by_node[node] = (int((start_ts - year_start) / pd.Timedelta(hours=1)) + 1, start_ts)
 
         days_range = list(range(1, n_days_buffer + 1))
         node_colors = dict(zip(nodes, sns.color_palette(n_colors=len(nodes))))
 
-        capacities_by_node = {}
-        empty_days_by_node = {}
-
-        for node in nodes:
-            node_df = (
-                gridnode_df
-                .filter(pl.col('grid_node') == node)
-                .sort('t_int')
-                .to_pandas()
-                .set_index('t_int')
-                .reindex(range(1, t_max + 1), fill_value=0.0)
-            )
-            loss_hourly = node_df['feedin_atnode_loss_kW'].to_numpy()
-            # netdemand_kW already reflects demand net of self-consumption; only the
-            # positive part draws down the battery, negative hours (still exporting) don't.
-            drain_cumsum = np.cumsum(node_df['netdemand_kW'].clip(lower=0).to_numpy())
-
-            n_pv_houses_node = topo_df.filter(
-                (pl.col('grid_node') == node) & 
-                (pl.col('inst_TF') == True)
-            ).get_column('EGID').count()
-
-            capacities = []
-            empty_days = []
-            for d in days_range:
-                window_end = t_start + d * 24 - 1
-                capacity = float(loss_hourly[t_start - 1: window_end].sum())
-
-                capacities.append(capacity / n_pv_houses_node if n_pv_houses_node > 0 else np.nan)
-
-                window_end_idx = min(window_end, t_max)
-                base_cum = drain_cumsum[window_end_idx - 1] if window_end_idx >= 1 else 0.0
-                future_cum = drain_cumsum[window_end_idx:] - base_cum
-                idx = np.searchsorted(future_cum, capacity, side='left')
-
-                if capacity <= 0:
-                    empty_days.append(0.0)
-                elif idx >= len(future_cum):
-                    empty_days.append(np.nan)
-                else:
-                    prev_cum = future_cum[idx - 1] if idx > 0 else 0.0
-                    step_drain = future_cum[idx] - prev_cum
-                    frac = (capacity - prev_cum) / step_drain if step_drain > 0 else 1.0
-                    empty_days.append((idx + frac) / 24.0)
-
-            capacities_by_node[node] = capacities
-            empty_days_by_node[node] = empty_days
-
-        plot_width = self.plot_width if plot_width_func is None else plot_width_func
+        plot_width  = self.plot_width  if plot_width_func  is None else plot_width_func
         plot_height = self.plot_height if plot_height_func is None else plot_height_func
-        fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(plot_width * 2, plot_height), sharey=True)
+        n_cols = min(fig_n_col, len(iter_vals))
+        n_rows = int(np.ceil(len(iter_vals) / n_cols))
+        fig, axes = plt.subplots(n_rows, n_cols, figsize=(plot_width * n_cols, plot_height * n_rows), squeeze=False, sharey=share_y_axis)
+        for ax in axes.flat[len(iter_vals):]:
+            ax.set_visible(False)
 
-        for node in nodes:
-            color = node_colors[node]
-            ax_left.plot(days_range, capacities_by_node[node], color=color, marker=marker, linewidth=linewidth, alpha=opacity, label=f'node {node}')
-            ax_right.plot(empty_days_by_node[node], capacities_by_node[node], color=color, marker=marker, linewidth=linewidth, alpha=opacity)
+        for i_ax, iter_val in enumerate(iter_vals):
+            ax = axes.flat[i_ax]
+            if iter_val is None:
+                gridnode_path = os.path.join(mc_path, 'gridnode_df.parquet')
+                iter_title = 'final'
+                pv_mask = pl.col('inst_TF') == True
+            else:
+                iter_val = int(iter_val)
+                gridnode_path = os.path.join(mc_path, 'pred_gridprem_node_by_M', f'gridnode_df_{iter_val}.parquet')
+                if not os.path.exists(gridnode_path):
+                    raise FileNotFoundError(f'No gridnode_df exported for iteration {iter_val} of {scen} ({gridnode_path}).')
+                date_row = trange.filter(pl.col('n_iter') == iter_val)
+                if date_row.height != 1:
+                    raise ValueError(f'maxbatterycap_to_buffer_private: {date_row.height} rows with n_iter == {iter_val} in trange_prediction.parquet of {scen}, expected 1.')
+                iter_title = f"iter {iter_val} ({date_row.get_column('date')[0].date()})"
+                # gridnode_df_<i> = grid after the installations up to iteration i-1
+                pv_mask = ((pl.col('inst_TF') == True) & (pl.col('info_source') != 'alloc_algorithm')) | (pl.col('iter_round') < iter_val)
 
-        ax_left.set_xlabel(x_label_capacity)
-        ax_left.set_ylabel(y_label)
-        ax_left.set_title('Capacity to buffer excess feed-in')
-        ax_left.set_xlim(1, n_days_buffer)
-        ax_left.legend(loc=legend_loc)
+            gridnode_df = pl.read_parquet(gridnode_path, columns=['grid_node', 't_int', 'feedin_atnode_loss_kW'])
+            t_max = int(gridnode_df.get_column('t_int').max())
+            nodes_in_df = set(gridnode_df.get_column('grid_node').unique().to_list())
+            missing_nodes = [n for n in nodes if n not in nodes_in_df]
+            if missing_nodes:
+                raise ValueError(f'maxbatterycap_to_buffer_private: nodes {missing_nodes} not in {gridnode_path}.')
+            n_pv_by_node = dict(topo_df.filter(pv_mask).group_by('grid_node').agg(pl.len()).iter_rows())
 
-        ax_right.set_xlabel(x_label_empty)
-        ax_right.set_title('Time to fully discharge')
+            for node in nodes:
+                t_start, start_ts = start_by_node[node]
+                if not (1 <= t_start <= t_max) or (t_start + n_days_buffer * 24 - 1 > t_max):
+                    raise ValueError(f'maxbatterycap_to_buffer_private: node {node}, start {start_ts.date()} + {n_days_buffer} days falls outside the available t_int range (1..{t_max}) of {scen}.')
 
-        fig.suptitle(f'{title} ({scen}, start {start_ts.date()})')
+                loss_hourly = (
+                    gridnode_df
+                    .filter(pl.col('grid_node') == node)
+                    .sort('t_int')
+                    .to_pandas()
+                    .set_index('t_int')
+                    .reindex(range(1, t_max + 1), fill_value=0.0)
+                    ['feedin_atnode_loss_kW']
+                    .to_numpy()
+                )
+                n_pv_houses_node = n_pv_by_node.get(node, 0)
+
+                capacities = []
+                for d in days_range:
+                    window_end = t_start + d * 24 - 1
+                    capacity = float(loss_hourly[t_start - 1: window_end].sum())
+                    capacities.append(capacity / n_pv_houses_node if n_pv_houses_node > 0 else np.nan)
+
+                ax.plot(days_range, capacities, color=node_colors[node], marker=marker, linewidth=linewidth, alpha=opacity,
+                        label=f'node {node} (start {start_ts.date()}, {n_pv_houses_node} PV houses)')
+            del gridnode_df
+
+            ax.set_title(iter_title, fontsize='medium')
+            ax.set_xlabel(x_label)
+            ax.set_xlim(1, n_days_buffer)
+            ax.legend(loc=legend_loc, fontsize='small')
+
+        for ax in axes[:, 0]:
+            ax.set_ylabel(y_label)
+
+        fig.suptitle(f'{title} ({scen})')
         plt.tight_layout()
+        iter_tag = '-'.join('final' if i is None else str(int(i)) for i in iter_vals)
         self._save_figure(
-            os.path.join(self.dir_path_export, f'{export_name}_{scen}.png'),
-            plot_width * 2,
-            plot_height,
+            os.path.join(self.dir_path_export, f'{export_name}_{scen}_iter{iter_tag}.png'),
+            plot_width * n_cols,
+            plot_height * n_rows,
         )
-        plt.close()
+        plt.close(fig)
+
+
+    def maxbatterycap_DSO_avoid_gridupgrade(self,
+                                            scen = 'pvalloc_LRG7_fixpv2023_max_kev',
+                                            nodes: list = None,
+                                            iter_list: list = None,
+                                            fig_n_col: int = 2,
+                                            share_y_axis: bool = True,
+                                            title = 'Battery capacity to absorb a full day of excess feed-in',
+                                            export_name = 'maxbatterycap_DSO_avoid_gridupgrade',
+                                            x_label = 'Days, ranked from least to most excess feed-in',
+                                            y_label = 'Battery capacity needed at node (kWh)',
+                                            linewidth = 1.5,
+                                            opacity = 0.8,
+                                            legend_loc = 'upper left',
+                                            plot_width_func = None,
+                                            plot_height_func = None,):
+        """
+        DSO view: battery at the grid node that absorbs ALL excess feed-in (feedin_atnode_loss_kW) of a day, so the node
+        needs no grid upgrade on that day. Per node the daily excess (kWh, calendar day 00-24h) is sorted ascending:
+        x = 1 the most harmless day, x = 365 the worst day. y(x) = capacity that fully absorbs the excess on x of the
+        365 days (a battery that covers day x also covers every milder day). Absolute kWh at the node, one line per node.
+        Assumptions: battery empty at 00:00 every day (discharged overnight), charging power (kW) not limited.
+        One subplot per item of iter_list, at most fig_n_col subplots per row, as many rows as needed:
+          None -> zMC1/gridnode_df.parquet (final state)
+          i    -> pred_gridprem_node_by_M/gridnode_df_{i}.parquet, written at the START of iteration i (installations up to i-1)
+        nodes list -> one line per node (same colours in every subplot).
+        nodes None -> two lines over ALL nodes of the iteration instead: each node's days are ranked on their own, then at every
+                      rank x the curves are averaged (1) plainly and (2) weighted by the houses per node (all houses of the node
+                      in topo_egid.json, with or without PV).
+        plot_width_func / plot_height_func: size of ONE subplot.
+        """
+        iter_vals = [None] if iter_list is None else list(iter_list)
+        if not iter_vals:
+            raise ValueError('maxbatterycap_DSO_avoid_gridupgrade: iter_list is empty.')
+
+        mc_path = os.path.join(self.data_path, 'pvalloc', scen, 'zMC1')
+        if any(i is not None for i in iter_vals):
+            trange = pl.read_parquet(os.path.join(mc_path, 'trange_prediction.parquet'))
+
+        # file + subplot title per iteration ----------
+        iter_files = []
+        for iter_val in iter_vals:
+            if iter_val is None:
+                iter_files.append((os.path.join(mc_path, 'gridnode_df.parquet'), 'final'))
+                continue
+            iter_val = int(iter_val)
+            gridnode_path = os.path.join(mc_path, 'pred_gridprem_node_by_M', f'gridnode_df_{iter_val}.parquet')
+            if not os.path.exists(gridnode_path):
+                raise FileNotFoundError(f'No gridnode_df exported for iteration {iter_val} of {scen} ({gridnode_path}).')
+            date_row = trange.filter(pl.col('n_iter') == iter_val)
+            if date_row.height != 1:
+                raise ValueError(f'maxbatterycap_DSO_avoid_gridupgrade: {date_row.height} rows with n_iter == {iter_val} in trange_prediction.parquet of {scen}, expected 1.')
+            iter_files.append((gridnode_path, f"iter {iter_val} ({date_row.get_column('date')[0].date()})"))
+
+        all_nodes = nodes is None
+        if all_nodes:
+            topo = json.load(open(os.path.join(mc_path, 'topo_egid.json'), 'r'))
+            n_houses_by_node = dict(
+                pl.DataFrame([{'grid_node': v.get('grid_node')} for v in topo.values()])
+                .group_by('grid_node').agg(pl.len())
+                .iter_rows()
+            )
+            mean_colors = sns.color_palette(n_colors=2)
+        else:
+            node_colors = dict(zip(nodes, sns.color_palette(n_colors=len(nodes))))
+
+        plot_width  = self.plot_width  if plot_width_func  is None else plot_width_func
+        plot_height = self.plot_height if plot_height_func is None else plot_height_func
+        n_cols = min(fig_n_col, len(iter_vals))
+        n_rows = int(np.ceil(len(iter_vals) / n_cols))
+        fig, axes = plt.subplots(n_rows, n_cols, figsize=(plot_width * n_cols, plot_height * n_rows), squeeze=False, sharey=share_y_axis)
+        for ax in axes.flat[len(iter_vals):]:
+            ax.set_visible(False)
+
+        for i_ax, (gridnode_path, iter_title) in enumerate(iter_files):
+            ax = axes.flat[i_ax]
+            gridnode_df = pl.read_parquet(gridnode_path, columns=['grid_node', 't_int', 'feedin_atnode_loss_kW'])
+            nodes_in_df = set(gridnode_df.get_column('grid_node').unique().to_list())
+            if all_nodes:
+                plot_nodes = sorted(nodes_in_df)
+                no_houses = [n for n in plot_nodes if n not in n_houses_by_node]
+                if no_houses:
+                    raise ValueError(f'maxbatterycap_DSO_avoid_gridupgrade: nodes {no_houses[:10]} of {gridnode_path} have no houses in topo_egid.json of {scen} -> no weight.')
+            else:
+                plot_nodes = nodes
+                missing_nodes = [n for n in nodes if n not in nodes_in_df]
+                if missing_nodes:
+                    raise ValueError(f'maxbatterycap_DSO_avoid_gridupgrade: nodes {missing_nodes} not in {gridnode_path}.')
+
+            t_max = int(gridnode_df.get_column('t_int').max())
+            if t_max % 24 != 0:
+                raise ValueError(f'maxbatterycap_DSO_avoid_gridupgrade: t_int runs to {t_max} in {gridnode_path}, not a multiple of 24 -> no whole days.')
+            n_days = t_max // 24
+            x_days = np.arange(1, n_days + 1)
+
+            daily_sorted_list = []
+            for node in plot_nodes:
+                loss_hourly = (
+                    gridnode_df
+                    .filter(pl.col('grid_node') == node)
+                    .sort('t_int')
+                    .to_pandas()
+                    .set_index('t_int')
+                    .reindex(range(1, t_max + 1), fill_value=0.0)
+                    ['feedin_atnode_loss_kW']
+                    .to_numpy()
+                )
+                daily_sorted = np.sort(loss_hourly.reshape(n_days, 24).sum(axis=1))     # kWh per calendar day, most harmless day first
+                if all_nodes:
+                    daily_sorted_list.append(daily_sorted)
+                    continue
+                n_days_excess = int((daily_sorted > 0).sum())
+                ax.plot(x_days, daily_sorted, color=node_colors[node], linewidth=linewidth, alpha=opacity,
+                        label=f'node {node} (n days with excess: {n_days_excess})')
+            del gridnode_df
+
+            if all_nodes:
+                curves = np.vstack(daily_sorted_list)                                   # rows = nodes (plot_nodes order), columns = rank x
+                n_houses = np.array([n_houses_by_node[n] for n in plot_nodes], dtype=float)
+                n_nodes_excess = int((curves[:, -1] > 0).sum())                         # worst day > 0 -> node has excess at all
+                ax.plot(x_days, curves.mean(axis=0), color=mean_colors[0], linewidth=linewidth, alpha=opacity,
+                        label=f'mean over {len(plot_nodes)} nodes ({n_nodes_excess} with excess)')
+                ax.plot(x_days, np.average(curves, axis=0, weights=n_houses), color=mean_colors[1], linewidth=linewidth, alpha=opacity,
+                        label=f'mean weighted by houses per node ({int(n_houses.sum())} houses)')
+
+            ax.set_xlim(1, n_days)
+            ax.set_xlabel(x_label)
+            ax.set_title(iter_title, fontsize='medium')
+            ax.legend(loc=legend_loc, fontsize='small')
+
+        # after all subplots are drawn: set_ylim(bottom=0) freezes the top at the data seen so far (with sharey: of every subplot drawn until then)
+        for ax in axes.flat[:len(iter_vals)]:
+            ax.set_ylim(bottom=0)
+        for ax in axes[:, 0]:
+            ax.set_ylabel(y_label)
+
+        fig_height = plot_height * n_rows
+        fig.suptitle(f'{title} ({scen})')
+        fig.text(0.5, 0.005, 'Assumed: battery empty at 00:00 every day; charging power (kW) not limited.',
+                 ha='center', va='bottom', fontsize='x-small', color='grey')
+        plt.tight_layout(rect=[0, 0.2 / fig_height, 1, 1])        # 0.2 inch at the bottom for the note
+
+        iter_tag = '-'.join('final' if i is None else str(int(i)) for i in iter_vals)
+        self._save_figure(
+            os.path.join(self.dir_path_export, f'{export_name}_{scen}_iter{iter_tag}.png'),
+            plot_width * n_cols,
+            fig_height,
+        )
+        plt.close(fig)

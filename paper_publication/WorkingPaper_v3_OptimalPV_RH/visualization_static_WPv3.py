@@ -116,10 +116,12 @@ if __name__ == "__main__":
         'pvalloc_LRG7_fixpv2023_gridoptim':                     'GO', 
         'pvalloc_LRG7_fixpv2023_rnd':                           'RND',
         'pvalloc_LRG7_fixpv2023_max_kev_histconstr_e40pv6':     'PCH',
-        'pvalloc_LRG7_fixpv2025_max_kev':                       'BU-e29pv6', 
+        'pvalloc_LRG7_fixpv2025_max_kev':                       'BU-pe2025', 
+        'pvalloc_LRG7_hoypv2025_max_kev':                       'BU-HOY-pe2025', 
         'pvalloc_LRG7_hoypv2023_max_kev':                       'BU-HOY',
         'pvalloc_LRG7_hoypv2023_max_As8p0':                     'As8p0-HOY',
         'pvalloc_LRG7_hoypv2023_max_Bs0p8':                     'Bs0p8-HOY',
+        'pvalloc_LRG7_hoypv2023_max_Cs4p8':                     'Cs4p8-HOY',
         'pvalloc_LRG7_hoypv2023_max_Cs6p6':                     'Cs6p6-HOY',
         'pvalloc_LRG7_hoypv2023_max_Cs6p8':                     'Cs6p8-HOY',
         'pvalloc_LRG7_hoypv2023_max_Cs8p6':                     'Cs8p6-HOY',
@@ -179,6 +181,7 @@ if __name__ == "__main__":
         'pvalloc_LRG7_fixpv2023_max_kev_histconstr_e40pv6':  ('solid', 'o'),
         'pvalloc_LRG7_fixpv2025_max_kev':                    ('solid', 'o'),
         'pvalloc_LRG7_hoypv2023_max_kev':                    ('solid', 'o'),
+        'pvalloc_LRG7_hoypv2023_max_As8p0':                  ('solid', 'o'),
         'pvalloc_LRG7_hoypv2023_max_Bs0p8':                  ('solid', 'o'),
         'pvalloc_LRG7_hoypv2023_max_Cs6p6':                  ('solid', 'o'),
         'pvalloc_LRG7_hoypv2023_max_Cs6p8':                  ('solid', 'o'),
@@ -273,6 +276,7 @@ if __name__ == "__main__":
     def plot_PVprod_BU_wrapper(plotter , plot_width = None, plot_height = None,
                                   n_iter_range_list_func = None, 
                                   show_value_lables = None, 
+                                  export_name_prefix = None,
                                   ):
         
         plotter_func = plotter.copy()
@@ -282,6 +286,7 @@ if __name__ == "__main__":
 
         # point-value tags on the lines: False = off (labels kept in code, just not drawn)
         show_value_labels = False if show_value_lables is None else show_value_lables
+        export_name_prefix = '' if export_name_prefix is None else export_name_prefix
         value_label_iters_func = n_iter_range_list_func if show_value_labels else None
 
         plotter_func.scen_default_linedash_marker_map = {
@@ -302,7 +307,7 @@ if __name__ == "__main__":
             csv_file=PVprod_csv_file, 
             scen_incl_list= scenDef_list,
             n_iter_range_list= n_iter_range_list_func,
-            export_name='line_PVproduction_0_Def_excfeedin',
+            export_name=f'{export_name_prefix}line_PVproduction_0_Def_excfeedin',
             y_col='feedin_atnode_loss_kW',
             y_scaling= 1e6,
             y_label='Agg. Excess Feed-in (GWh)',
@@ -314,7 +319,7 @@ if __name__ == "__main__":
             csv_file=PVprod_csv_file,
             scen_incl_list= scenDef_list,
             n_iter_range_list= n_iter_range_list_func,
-            export_name='line_PVproduction_0_Def_takenfeedin',
+            export_name=f'{export_name_prefix}line_PVproduction_0_Def_takenfeedin',
             y_col='feedin_atnode_taken_kW',
             y_scaling= 1e6,
             y_label='Aggregated Feed-in (GWh)',
@@ -325,6 +330,7 @@ if __name__ == "__main__":
     def plot_PVprod_all_SUBS_wrapper(plotter , plot_width = None, plot_height = None,
                                       n_iter_range_list_func = None, 
                                       show_value_lables = None, 
+                                      export_name_prefix = None,
                                       ):
             
             plotter_func = plotter.copy()
@@ -334,6 +340,7 @@ if __name__ == "__main__":
     
             # point-value tags on the lines: False = off (labels kept in code, just not drawn)
             show_value_labels = False if show_value_lables is None else show_value_lables
+            export_name_prefix = '' if export_name_prefix is None else export_name_prefix
             value_label_iters_func = n_iter_range_list_func if show_value_labels else None
     
             plotter_func.scen_default_linedash_marker_map = {
@@ -368,7 +375,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scenA_list,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_1_Asubs_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_1_Asubs_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -381,7 +388,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scenA_list,
                 n_iter_range_list=n_iter_range_list_func,
-                export_name='line_PVproduction_1_Asubs_takenfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_1_Asubs_takenfeedin',
                 y_col='feedin_atnode_taken_kW',
                 y_scaling= 1e6,
                 y_label='Aggregated Feed-in (GWh)',
@@ -400,7 +407,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file,
                 scen_incl_list= scenB_list,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_2_Bsubs_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_2_Bsubs_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -413,7 +420,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file,
                 scen_incl_list= scenB_list,
                 n_iter_range_list=n_iter_range_list_func,
-                export_name='line_PVproduction_2_Bsubs_takenfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_2_Bsubs_takenfeedin',
                 y_col='feedin_atnode_taken_kW',
                 y_scaling= 1e6,
                 y_label='Aggregated Feed-in (GWh)',
@@ -440,7 +447,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file,
                 scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if 'Cs4p' in s], 
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_3_Cs4subs_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_3_Cs4subs_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -451,7 +458,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file,
                 scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if 'Cs6p' in s] ,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_3_Cs6subs_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_3_Cs6subs_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -462,7 +469,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file,
                 scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if 'Cs8p' in s] ,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_3_Cs8subs_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_3_Cs8subs_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -473,7 +480,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file,
                 scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if any(p in s for p in ['Cs4p8', 'Cs6p8', 'Cs8p8'])],
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_3_CsXp8_subs_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_3_CsXp8_subs_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -485,7 +492,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file,
                 scen_incl_list= ['pvalloc_LRG7_fixpv2023_max_kev'] + [s for s in scenC_list if any(p in s for p in ['Cs4p8', 'Cs6p8', 'Cs8p8'])] ,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_3_CsXp8_subs_takenfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_3_CsXp8_subs_takenfeedin',
                 y_col='feedin_atnode_taken_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Feed-in (GWh)',
@@ -497,6 +504,7 @@ if __name__ == "__main__":
                                                  plot_width = None, plot_height = None,
                                                  n_iter_range_list_func = None, 
                                                  show_value_lables = None,
+                                                 export_name_prefix = None,
                                                  ):
             plotter_func = plotter.copy()
             plotter_func.plot_width  = 8 if plot_width is None else plot_width
@@ -504,6 +512,7 @@ if __name__ == "__main__":
             n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
     
             show_value_labels = False if show_value_lables is None else show_value_lables
+            export_name_prefix = '' if export_name_prefix is None else export_name_prefix
             value_label_iters_func = n_iter_range_list_func if show_value_labels else None
     
             plotter_func.scen_default_linedash_marker_map = {
@@ -531,7 +540,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= main_scen_select_list,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_4_main_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproductio_main_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -543,7 +552,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= main_scen_select_list,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_4_main_takenfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_main_takenfeedin',
                 y_col='feedin_atnode_taken_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Feed-in (GWh)',
@@ -555,6 +564,7 @@ if __name__ == "__main__":
                                                  plot_width = None, plot_height = None,
                                                  n_iter_range_list_func = None, 
                                                  show_value_lables = None,
+                                                 export_name_prefix = None,
                                                  ):
             plotter_func = plotter.copy()
             plotter_func.plot_width  = 8 if plot_width is None else plot_width
@@ -562,6 +572,7 @@ if __name__ == "__main__":
             n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
     
             show_value_labels = False if show_value_lables is None else show_value_lables
+            export_name_prefix = '' if export_name_prefix is None else export_name_prefix
             value_label_iters_func = n_iter_range_list_func if show_value_labels else None
     
     
@@ -580,7 +591,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scen_list1,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_5_main_gridopt_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_main_gridopt_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -592,7 +603,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scen_list1,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_5_main_gridopt_takenfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_main_gridopt_takenfeedin',
                 y_col='feedin_atnode_taken_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Feed-in (GWh)',
@@ -600,10 +611,139 @@ if __name__ == "__main__":
                 value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
             )
 
+    def plot_PVprod_all_SUBS_HOY_wrapper(plotter,
+                                    plot_width = None, 
+                                    plot_height = None,
+                                    n_iter_range_list_func = None,
+                                    show_value_lables = None,
+                                    export_name_prefix = None,
+                                    ):
+            
+            plotter_func = plotter.copy()
+            plotter_func.plot_width  = 8 if plot_width is None else plot_width
+            plotter_func.plot_height = 4 if plot_height is None else plot_height
+            n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
+    
+            show_value_labels = False if show_value_lables is None else show_value_lables
+            export_name_prefix = '' if export_name_prefix is None else export_name_prefix
+            value_label_iters_func = n_iter_range_list_func if show_value_labels else None
+    
+    
+            # scen list -----------------------------------------------------------
+            plotter_func.scen_default_color_map = {
+                #   'pvalloc_LRG7_hoypv2023_max_kev':           (130,  25,  35),    # dark red
+                'pvalloc_LRG7_fixpv2023_max_kev':           (200,  50,  50),    # red
+                'pvalloc_LRG7_fixpv2023_max_As8p0':         (240, 165,  40),    # MAIN orange (yellowish)
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8':         ( 60, 160,  90),    # MAIN green
+                'pvalloc_LRG7_fixpv2023_max_Cs8p8':         ( 40,  90, 190),    # MAIN blue
+
+                'pvalloc_LRG7_hoypv2023_max_kev':           (200,  50,  50),    # red
+                'pvalloc_LRG7_hoypv2023_max_As8p0':         (240, 165,  40),    # MAIN orange (yellowish)
+                'pvalloc_LRG7_hoypv2023_max_Bs0p8':         ( 60, 160,  90),    # MAIN green
+                'pvalloc_LRG7_hoypv2023_max_Cs8p8':         ( 40,  90, 190),    # MAIN blue
+
+                # scen_list2: the fixpv2023 blue ramp was too close to tell apart here (dE 5), so the C variants use
+                #   distinct cool hues around MAIN blue Cs8p8. Checked with the dataviz validator on all pairs, light bg:
+                #   normal-vision dE >= 17.9, protan/deutan dE >= 11.2, all >= 3:1 contrast on white.
+                #   pY = 8: blue / periwinkle / plum;  pY = 6: teal / pink.
+                # 'pvalloc_LRG7_hoypv2023_max_Cs4p8':         (  0, 140, 210),    # azure
+                # 'pvalloc_LRG7_hoypv2023_max_Cs6p6':         ( 90, 135, 215),    # mid blue
+                # 'pvalloc_LRG7_hoypv2023_max_Cs6p8':         ( 20,  45, 120),    # navy
+                # 'pvalloc_LRG7_hoypv2023_max_Cs8p6':         ( 65, 110, 200),    # blue
+                'pvalloc_LRG7_hoypv2023_max_Cs4p8':         (123,  46, 118),    # plum
+                'pvalloc_LRG7_hoypv2023_max_Cs6p6':         (  0, 138, 110),    # teal
+                'pvalloc_LRG7_hoypv2023_max_Cs6p8':         (132, 127, 252),    # periwinkle
+                'pvalloc_LRG7_hoypv2023_max_Cs8p6':         (217,  94, 177),    # pink
+
+                # scen_list3
+                'pvalloc_LRG7_hoypv2023_max_nokev':         (  0, 138, 110),    # teal
+                'pvalloc_LRG7_hoypv2025_max_kev':           (132, 127, 252),    # periwinkle
+                'pvalloc_LRG7_fixpv2025_max_kev':           (217,  94, 177),    # pink
+            }
+            plotter_func.scen_default_linedash_marker_map = {
+                'pvalloc_LRG7_fixpv2023_max_kev':           ('solid', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_As8p0':         ('solid', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8':         ('solid', 'o'),
+                'pvalloc_LRG7_fixpv2023_max_Cs8p8':         ('solid', 'o'),
+
+                # 'pvalloc_LRG7_hoypv2023_max_kev':           ('dashed', '^'),
+                'pvalloc_LRG7_hoypv2023_max_As8p0':         ('dashed', '^'),
+                'pvalloc_LRG7_hoypv2023_max_Bs0p8':         ('dashed', '^'),
+                'pvalloc_LRG7_hoypv2023_max_Cs8p8':         ('dashed', '^'),
+
+                # scen_list2: one marker per C variant. Cs6p6 / Cs8p6 and Cs6p8 / Cs8p8 end on the same values,
+                #   so within each pair the s8 line is dashed and the other solid: both stay visible where they overlap.
+                'pvalloc_LRG7_hoypv2023_max_Cs4p8':         ('dashed',  'D'),
+                'pvalloc_LRG7_hoypv2023_max_Cs6p6':         ('dashed',  's'),
+                'pvalloc_LRG7_hoypv2023_max_Cs6p8':         ('dashed',  'o'),
+                'pvalloc_LRG7_hoypv2023_max_Cs8p6':         ('dashed', 'v'),
+
+                'pvalloc_LRG7_hoypv2023_max_kev':           ('dashed', 's'),
+                'pvalloc_LRG7_hoypv2023_max_nokev':         ('dashed', 'D'),
+                'pvalloc_LRG7_hoypv2025_max_kev':           ('dashed', 'v'), 
+            }
+
+            scen_list1 = [
+                'pvalloc_LRG7_fixpv2023_max_kev',
+                'pvalloc_LRG7_fixpv2023_max_As8p0',
+                'pvalloc_LRG7_fixpv2023_max_Bs0p8',
+                'pvalloc_LRG7_fixpv2023_max_Cs8p8',
+
+                'pvalloc_LRG7_hoypv2023_max_kev', 
+                'pvalloc_LRG7_hoypv2023_max_As8p0', 
+                'pvalloc_LRG7_hoypv2023_max_Bs0p8', 
+                'pvalloc_LRG7_hoypv2023_max_Cs8p8', 
+            ]
+
+            scen_list2 = [
+                # 'pvalloc_LRG7_hoypv2023_max_kev', 
+                'pvalloc_LRG7_hoypv2023_max_Cs4p8', 
+                'pvalloc_LRG7_hoypv2023_max_Cs6p8', 
+                'pvalloc_LRG7_hoypv2023_max_Cs8p8', 
+                ]
+            scen_list3 = [
+                'pvalloc_LRG7_hoypv2023_max_Cs6p6', 
+                'pvalloc_LRG7_hoypv2023_max_Cs8p6', 
+            ]
+            scen_list4 = [
+                'pvalloc_LRG7_hoypv2023_max_Cs6p6', 
+                'pvalloc_LRG7_hoypv2023_max_Cs6p8', 
+            ]
+            scen_list5 = [
+                'pvalloc_LRG7_fixpv2023_max_kev',
+                'pvalloc_LRG7_hoypv2023_max_kev',
+                'pvalloc_LRG7_hoypv2023_max_nokev',
+                'pvalloc_LRG7_fixpv2025_max_kev', 
+                'pvalloc_LRG7_hoypv2025_max_kev', 
+            ]
+
+            exportname_list_dict = {
+                f'{export_name_prefix}line_PVproduction_mainhoypv2023_excfeedin': scen_list1,
+                f'{export_name_prefix}line_PVproduction_mainhoypv2023_subCp8_excfeedin': scen_list2,
+                f'{export_name_prefix}line_PVproduction_mainhoypv2023_subCsXp6_excfeedin': scen_list3,
+                f'{export_name_prefix}line_PVproduction_mainhoypv2023_subCs6pX_excfeedin': scen_list4,
+                f'{export_name_prefix}line_PVproduction_mainhoypv2023_various_excfeedin': scen_list5,
+            }
+            for export_name_X, list_X in exportname_list_dict.items():
+                # Exceed Feedin
+                plotter_func.plot_PVproduction_line(
+                    csv_file=PVprod_csv_file, 
+                    scen_incl_list= list_X,
+                    n_iter_range_list= n_iter_range_list_func,
+                    export_name= export_name_X,
+                    y_col='feedin_atnode_loss_kW',
+                    y_scaling= 1e6,
+                    y_label='Agg. Excess Feed-in (GWh)',
+                    title='Agg. Exc Feedin',
+                    value_label_iters=value_label_iters_func,   # None = no point-value tags (see show_value_labels)
+                )
+
+
     def plot_PVprod_HOYvsFIX_wrapper(plotter,
                                          plot_width = None, plot_height = None,
                                          n_iter_range_list_func = None, 
                                          show_value_lables = None,
+                                         export_name_prefix = None,
                                          ):
             plotter_func = plotter.copy()
             plotter_func.plot_width  = 8 if plot_width is None else plot_width
@@ -611,6 +751,7 @@ if __name__ == "__main__":
             n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
     
             show_value_labels = False if show_value_lables is None else show_value_lables
+            export_name_prefix = '' if export_name_prefix is None else export_name_prefix
             value_label_iters_func = n_iter_range_list_func if show_value_labels else None
     
     
@@ -645,7 +786,7 @@ if __name__ == "__main__":
                     csv_file=PVprod_csv_file, 
                     scen_incl_list= scen_sublist,
                     n_iter_range_list= n_iter_range_list_func,
-                    export_name=f'line_PVproduction_6_hoyvsfix{sufx}_excfeedin',
+                    export_name=f'{export_name_prefix}line_PVproduction_hoyvsfix{sufx}_excfeedin',
                     y_col='feedin_atnode_loss_kW',
                     y_scaling= 1e6,
                     y_label='Agg. Excess Feed-in (GWh)',
@@ -657,7 +798,7 @@ if __name__ == "__main__":
                 #     csv_file=PVprod_csv_file, 
                 #     scen_incl_list= scen_sublist,
                 #     n_iter_range_list= n_iter_range_list_func,
-                #     export_name=f'line_PVproduction_6_hoyvsfix{sufx}_takenfeedin',
+                #     export_name=f'{export_name_prefix}line_PVproduction_6_hoyvsfix{sufx}_takenfeedin',
                 #     y_col='feedin_atnode_taken_kW',
                 #     y_scaling= 1e6,
                 #     y_label='Agg. Feed-in (GWh)',
@@ -670,6 +811,7 @@ if __name__ == "__main__":
                                                  plot_width = None, plot_height = None,
                                                  n_iter_range_list_func = None, 
                                                  show_value_lables = None,
+                                                 export_name_prefix = None,
                                                  ):
             plotter_func = plotter.copy()
             plotter_func.plot_width  = 8 if plot_width is None else plot_width
@@ -677,6 +819,7 @@ if __name__ == "__main__":
             n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
     
             show_value_labels = False if show_value_lables is None else show_value_lables
+            export_name_prefix = '' if export_name_prefix is None else export_name_prefix
             value_label_iters_func = n_iter_range_list_func if show_value_labels else None
     
     
@@ -714,7 +857,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scen_list1,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_7_weaterrobustness_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_weaterrobustness_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -726,7 +869,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scen_list1,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_7_weaterrobustness_takenfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_weaterrobustness_takenfeedin',
                 y_col='feedin_atnode_taken_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Feed-in (GWh)',
@@ -738,6 +881,7 @@ if __name__ == "__main__":
                                                  plot_width = None, plot_height = None,
                                                  n_iter_range_list_func = None, 
                                                  show_value_lables = None,
+                                                 export_name_prefix = None,
                                                  ):
             plotter_func = plotter.copy()
             plotter_func.plot_width  = 8 if plot_width is None else plot_width
@@ -745,6 +889,7 @@ if __name__ == "__main__":
             n_iter_range_list_func = [ 6, 7, 8, 9, 10, 11, 12, ] if n_iter_range_list_func is None else n_iter_range_list_func
     
             show_value_labels = False if show_value_lables is None else show_value_lables
+            export_name_prefix = '' if export_name_prefix is None else export_name_prefix
             value_label_iters_func = n_iter_range_list_func if show_value_labels else None
     
     
@@ -770,6 +915,7 @@ if __name__ == "__main__":
                 'pvalloc_LRG7_fixpv2023_max_nokev', 
                 'pvalloc_LRG7_fixpv2023_rnd', 
                 'pvalloc_LRG7_fixpv2023_max_kev_histconstr_e40pv6', 
+                'pvalloc_LRG7_fixpv2025_max_kev',
                 'pvalloc_XALL7_fixpv2023_max_kev', 
                 'pvalloc_XALL7_fixpv2023_max_Cs8p8', 
                 ]
@@ -778,7 +924,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scen_list1,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_8_miscrobustness_excfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_miscrobustness_excfeedin',
                 y_col='feedin_atnode_loss_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Excess Feed-in (GWh)',
@@ -790,7 +936,7 @@ if __name__ == "__main__":
                 csv_file=PVprod_csv_file, 
                 scen_incl_list= scen_list1,
                 n_iter_range_list= n_iter_range_list_func,
-                export_name='line_PVproduction_8_miscrobustness_takenfeedin',
+                export_name=f'{export_name_prefix}line_PVproduction_miscrobustness_takenfeedin',
                 y_col='feedin_atnode_taken_kW',
                 y_scaling= 1e6,
                 y_label='Agg. Feed-in (GWh)',
@@ -812,14 +958,17 @@ if __name__ == "__main__":
     # ======================================================================
     PVprod_csv_file  = 'plot_agg_line_PVproduction___LRG7261210___37scen.csv'
     NPVhist_csv_file = 'plot_agg_hist_postsubsidy_NPV___LRG7261209___39scen.csv'
+    NPVpredinst_csv_file = 'plot_agg_hist_postsubsidy_NPV___LRG7261221___predinst___39scen.csv'   # built houses per scen (plot_ind_hist_postsubsidy_NPV_agg_predinst); set to the stem of the HPC export
 
 
     # Standalone Graphs  ======================================================================
     
-    plotter.copy_standalone_graphs_to_presentation_dir()
+    # plotter.copy_standalone_graphs_to_presentation_dir()
 
 
     # Introductionary Graphs  ======================================================================
+
+    plot_PVprod_all_SUBS_HOY_wrapper(plotter, export_name_prefix = '83_', plot_width= 4.2,  plot_height=3.2,)
 
 
     # single house profile  -------------------------------------------
@@ -847,9 +996,11 @@ if __name__ == "__main__":
 
     # BU node excess feedin from HOY to aggregated ------------------------------
     plot_PVprod_BU_HOYtoAgg_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+    plot_PVprod_MiscRobustness_wrapper(plotter, export_name_prefix = '82_', plot_width= 4.2,  plot_height=3.2,)
+
 
     plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_kev',
-                    export_name='NPVhist_LRG7_bu', 
+                    export_name='03_NPVhist_LRG7_bu', 
                     title= 'NPV Dist. - BU',
                     csv_file         = NPVhist_csv_file,
                     npv_col          = 'NPV_uid',       # after subsidy / penalty; for BU equal to 'NPV_uid_before_subsidy'
@@ -862,29 +1013,67 @@ if __name__ == "__main__":
     # MAIN SELECTED ======================================================================
     # Scenario Analysis (Excess Feedin, Histogramms, Charachteristics)
     # plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_nokev', export_name='NPVhist_LRG7_nosub', title= 'NPV Dist. - NOSUB', ) # npv_hist_xrange  
-    
-    plot_PVprod_MainSelection_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+     
+    plot_PVprod_MainSelection_wrapper(plotter, export_name_prefix = '4_',
+                                      plot_width= 4.2,  plot_height=3.2,)
 
-    plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_sAs8p0',
-                    export_name='', 
-                    title= 'NPV Dist. - BU',
+    plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_As8p0',
+                    export_name='4_NPVhist_LRG7_Asubs',
+                    title= 'NPV Dist. - As8p0',
                     csv_file         = NPVhist_csv_file,
                     npv_col          = 'NPV_uid',       # after subsidy / penalty; for BU equal to 'NPV_uid_before_subsidy'
                     npv_hist_xrange  = (-10000, 50000),
                     plot_width_func  = 5,
                     plot_height_func = 4,
                     ) # npv_hist_xrange 
+    plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_Bs0p8',
+                    export_name='4_NPVhist_LRG7_Bsubs',
+                    title= 'NPV Dist. - Bs0p8',
+                    csv_file         = NPVhist_csv_file,
+                    npv_col          = 'NPV_uid',       # after subsidy / penalty; for BU equal to 'NPV_uid_before_subsidy'
+                    npv_hist_xrange  = (-10000, 50000),
+                    plot_width_func  = 5,
+                    plot_height_func = 4,
+                    ) # npv_hist_xrange
+    plotter.NPVhist(scen = 'pvalloc_LRG7_fixpv2023_max_Cs8p8',
+                    export_name='4_NPVhist_LRG7_Csubs',
+                    title= 'NPV Dist. - Cs8p8',
+                    csv_file         = NPVhist_csv_file,
+                    npv_col          = 'NPV_uid',       # after subsidy / penalty; for BU equal to 'NPV_uid_before_subsidy'
+                    npv_hist_xrange  = (-10000, 50000),
+                    plot_width_func  = 5,
+                    plot_height_func = 4,
+                    ) # npv_hist_xrange
 
-    plot_PVprod_Main_GridOpt_wrapper(plotter, 
+    # aggregated discounted NPV over time: every house valued with its BU NPV, so only the timing (and choice) of installations differs
+    plotter.plot_welfare_aggNPV(npv_csv_file      = NPVhist_csv_file,
+                                predinst_csv_file = NPVpredinst_csv_file,
+                                scen_incl_list    = [
+                                    'pvalloc_LRG7_fixpv2023_max_kev',
+                                    'pvalloc_LRG7_fixpv2023_max_As8p0',
+                                    'pvalloc_LRG7_fixpv2023_max_Bs0p8',
+                                    'pvalloc_LRG7_fixpv2023_max_Cs8p8',
+                                    ],
+                                export_name       = '4_welfare_aggNPV_main',
+                                default_scen      = 'pvalloc_LRG7_fixpv2023_max_kev',
+                                interest_rate     = 0.015,
+                                plot_width_func   = 4.2,
+                                plot_height_func  = 3.2,
+                                )
+
+    plot_PVprod_Main_GridOpt_wrapper(plotter, export_name_prefix = '5_',
                                     #  n_iter_range_list_func = [ n for n in range(1, 12) ], 
                                          plot_width= 4.2,  plot_height=3.2,)
     
-    plot_PVprod_HOYvsFIX_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+    plot_PVprod_HOYvsFIX_wrapper(plotter, export_name_prefix = '6_',
+                                 plot_width= 4.2,  plot_height=3.2,)
 
-    plot_PVprod_WeatherRobustness_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+    plot_PVprod_WeatherRobustness_wrapper(plotter, export_name_prefix = '81_',
+                                          plot_width= 4.2,  plot_height=3.2,)
 
-    plot_PVprod_MiscRobustness_wrapper(plotter, plot_width= 4.2,  plot_height=3.2,)
+    plot_PVprod_MiscRobustness_wrapper(plotter, export_name_prefix = '82_', plot_width= 4.2,  plot_height=3.2,)
 
+    plot_PVprod_all_SUBS_HOY_wrapper(plotter, export_name_prefix = '83_', plot_width= 4.2,  plot_height=3.2,)
 
 
     # characteristics all main subs => VISUAL
@@ -907,28 +1096,18 @@ if __name__ == "__main__":
 
 
 
-    # # ======================================================================
-    # # Appendix and or Exploration 
-    # # ======================================================================
+    # ======================================================================
+    # Appendix and or Exploration 
+    # ======================================================================
 
-    # # PVprod_csv_file = 'plot_agg_line_PVproduction___LRG7261112___31scen.csv'
+    # PVprod_csv_file = 'plot_agg_line_PVproduction___LRG7261112___31scen.csv'
 
 
-    # # COMPARISON - Excess Feedin + PV Production tables ===========================================
-    # plot_PVprod_all_SUBS_wrapper(plotter, plot_width= 4.8,  plot_height=5.2, )
+    # COMPARISON - Excess Feedin + PV Production tables ===========================================
+    plot_PVprod_all_SUBS_wrapper(plotter, export_name_prefix = '3_',
+                                 plot_width= 4.8,  plot_height=5.2, )
 
     
-
-    # # HOY vs FIXED FIT ======================================================================   
-    # plot_PVprod_HOYvsFIX_wrapper(plotter, plot_width= 4.8,  plot_height=5.2,)
-
-
-    # # Weather Robustness ======================================================================
-    # plot_PVprod_WeatherRobustness_wrapper(plotter, plot_width= 4.8,  plot_height=4.8,)
-
-
-    # # Misc Robustness / Sensitivity ======================================================================
-    # plot_PVprod_MiscRobustness_wrapper(plotter, plot_width= 4.8,  plot_height=4.8,)
 
 
     print(f'\n*************************\n**** end plots {__file__} ****\n*************************\n')
