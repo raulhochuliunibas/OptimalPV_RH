@@ -1,6 +1,6 @@
 import os
 import sys
-from src.calibration_randomforestreg.calibration_class import Calibration_Settings, Calibration
+from src.calibration_randomforestreg.calibration_class2 import Calibration_Settings, Calibration
 
 if __name__ == '__main__':
     
@@ -10,7 +10,7 @@ if __name__ == '__main__':
         bfs_number = int(sys.argv[1])
         preprep_list = [
             Calibration_Settings(
-                name_dir_export='calib_all_CH_bfs3',
+                name_dir_export='calib_all_CH_bfs4',
                 # name_preprep_subsen=f'kt{kt_number}',
                 # kt_numbers=[kt_number,], 
                 name_preprep_subsen=f'bfs{bfs_number}',

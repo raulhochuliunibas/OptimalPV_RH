@@ -11,7 +11,8 @@
 #SBATCH --qos=6hours           #You will run in this queue
 
 # Paths to STDOUT or STDERR files should be absolute or relative to current working directory
-#SBATCH --output=stdouterr_files/myrun.oe%j     #STDOUT and STDERR are written jointly to this file
+##SBATCH --output=stdouterr_files/myrun.oe%j     # (disabled, relative to the sbatch submit dir) STDOUT and STDERR are written jointly to this file
+#SBATCH --output=/scicore/home/krysiak/hocrau00/OptimalPV_RH/HPC_scenario_runs/stdouterr_files_calibration/myrun.oe%j     #STDOUT and STDERR are written jointly to this file; folder must exist before sbatch
 
 #You selected an array of jobs from 1 to 2139 with 50 simultaneous jobs
 #SBATCH --array=1-15

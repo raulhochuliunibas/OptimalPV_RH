@@ -107,6 +107,7 @@ class DataAggScenario_Settings:
     SOLKAT_cols_adjust_for_missEGIDs_to_solkat: List[str] = field(default_factory=lambda: ['FLAECHE', 'STROMERTRAG', 'GSTRAHLUNG', 'MSTRAHLUNG' ])
     SOLKAT_test_loop_optim_buff_size_TF: bool = False
     SOLKAT_test_loop_optim_buff_arang: List[float] = field(default_factory=lambda: [0, 10, 0.1])
+    SOLKAT_geo_file: str = 'input_split_data_geometry/solkat_bsblso_geo.geojson'   # path relative to data/, roof geometries (DF_UID, BFS_NUMMER, geometry) used in preprep_solkat_adjust_for_missing_egids
 
     DEMAND_input_data_source: str = 'SwissStore'#    # "NETFLEX"  OR "SwissStore"
 
@@ -1122,7 +1123,8 @@ class DataAggScenario:
             # # SOLKAT ====================
             solkat_allCH_pq = pl.read_parquet(f'{self.sett.data_path}/input_split_data_geometry/solkat_pq.parquet')
 
-            solkat_all_geo = gpd.read_file(f'{self.sett.data_path}/input_split_data_geometry/solkat_bsblso_geo.geojson')
+            # solkat_all_geo = gpd.read_file(f'{self.sett.data_path}/input_split_data_geometry/solkat_bsblso_geo.geojson')  # replaced by setting SOLKAT_geo_file (same default), so the calibration can pass a geometry file outside BS/BL/SO
+            solkat_all_geo = gpd.read_file(os.path.join(self.sett.data_path, self.sett.SOLKAT_geo_file))
             checkpoint_to_logfile(f'import solkat_geo, {solkat_all_geo.shape[0]} rows', self.sett.log_name,  1, self.sett.show_debug_prints)    
 
             # minor transformations to str (with removing nan values)
@@ -1718,21 +1720,25 @@ class DataAggScenario:
         
         
             # match duplicates with nearest neighbour
-            xtf_nearestmatch_list = []
-            xtf_id = xtf_duplicates['xtf_id'].unique()[0]
-            for xtf_id in xtf_duplicates['xtf_id'].unique():
-                gwr_sub = copy.deepcopy(gwr_buff_gdf.loc[gwr_buff_gdf['EGID'].isin(xtf_duplicates.loc[xtf_duplicates['xtf_id'] == xtf_id, 'EGID'])])
-                pv_sub = copy.deepcopy(pv_gdf.loc[pv_gdf['xtf_id'] == xtf_id])
-                
-                assert pv_sub.crs == gwr_sub.crs
-                gwr_sub['distance_to_pv'] = gwr_sub['geometry'].centroid.distance(pv_sub['geometry'].values[0])
-                pv_sub['EGID'] = gwr_sub.loc[gwr_sub['distance_to_pv'].idxmin()]['EGID']
+            # (only if there are duplicates: in small single-BFS runs, e.g. calibration_class2, no xtf_id may match >1 building)
+            if xtf_duplicates.shape[0] > 0:
+                xtf_nearestmatch_list = []
+                # xtf_id = xtf_duplicates['xtf_id'].unique()[0]  # debug helper for stepping through the loop; raises IndexError when there are no duplicates
+                for xtf_id in xtf_duplicates['xtf_id'].unique():
+                    gwr_sub = copy.deepcopy(gwr_buff_gdf.loc[gwr_buff_gdf['EGID'].isin(xtf_duplicates.loc[xtf_duplicates['xtf_id'] == xtf_id, 'EGID'])])
+                    pv_sub = copy.deepcopy(pv_gdf.loc[pv_gdf['xtf_id'] == xtf_id])
 
-                xtf_nearestmatch_list.append(pv_sub)
-            
-            xtf_nearestmatches_df = pd.concat(xtf_nearestmatch_list, ignore_index=True)
-            gwregid_pvid = pd.concat([gwregid_pvid_unique, xtf_nearestmatches_df], ignore_index=True).drop_duplicates()
-            checkpoint_to_logfile(f'total unique xtf: {pv_gdf["xtf_id"].nunique()} (pv_gdf); {gwregid_pvid_unique["xtf_id"].nunique()+xtf_nearestmatches_df["xtf_id"].nunique()} (unique + nearest match)', self.sett.log_name, 6, self.sett.show_debug_prints)
+                    assert pv_sub.crs == gwr_sub.crs
+                    gwr_sub['distance_to_pv'] = gwr_sub['geometry'].centroid.distance(pv_sub['geometry'].values[0])
+                    pv_sub['EGID'] = gwr_sub.loc[gwr_sub['distance_to_pv'].idxmin()]['EGID']
+
+                    xtf_nearestmatch_list.append(pv_sub)
+
+                xtf_nearestmatches_df = pd.concat(xtf_nearestmatch_list, ignore_index=True)
+                gwregid_pvid = pd.concat([gwregid_pvid_unique, xtf_nearestmatches_df], ignore_index=True).drop_duplicates()
+                checkpoint_to_logfile(f'total unique xtf: {pv_gdf["xtf_id"].nunique()} (pv_gdf); {gwregid_pvid_unique["xtf_id"].nunique()+xtf_nearestmatches_df["xtf_id"].nunique()} (unique + nearest match)', self.sett.log_name, 6, self.sett.show_debug_prints)
+            else:
+                gwregid_pvid = gwregid_pvid_unique
 
             checkpoint_to_logfile(f'Mapping egid_pvid: {round(gwregid_pvid["EGID"].isna().sum() / gwregid_pvid.shape[0] *100,2)} % of pv rows ({gwregid_pvid.shape[0]}) are missing EGID', self.sett.log_name, 6, self.sett.show_debug_prints)
             Map_egid_pv = gwregid_pvid[['EGID', 'xtf_id']].copy()
@@ -2254,10 +2260,10 @@ if __name__ == '__main__':
             ],
             year_range = [2022, 2023],
 
-            split_data_geometry = True,
-            import_slow_api = True,
+            # split_data_geometry = True,
+            # import_slow_api = True,
             rerun_localimport_and_mappings = True,
-            reextend_fixed_data = True,
+            # reextend_fixed_data = True,
 
             GWR_GKLAS = [ '1110',  '1121', '1122',  '1276', '1278' ],
             SOLKAT_cols_adjust_for_missEGIDs_to_solkat = ['FLAECHE', 'STROMERTRAG'],

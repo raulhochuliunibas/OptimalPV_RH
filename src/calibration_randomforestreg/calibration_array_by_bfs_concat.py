@@ -1,9 +1,11 @@
-from src.calibration_randomforestreg.calibration_class import Calibration_Settings, Calibration
+# from src.calibration_randomforestreg.calibration_class import Calibration_Settings, Calibration    # recalibration with data preparation from MAIN_data_aggregation -> calibration_class2
+from src.calibration_randomforestreg.calibration_class2 import Calibration_Settings, Calibration
 
 if __name__ == '__main__':
     preprep_list = [
         Calibration_Settings(
-            name_dir_export='calib_all_CH_bfs3',
+            # name_dir_export='calib_all_CH_bfs3',     # earlier run, old data preparation (calibration_class)
+            name_dir_export='calib_all_CH_bfs4',
             name_calib_subscen='allCHbfs',
             kt_numbers=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,], 
             # bfs_numbers=[5391, 5394, 
@@ -68,7 +70,7 @@ if __name__ == '__main__':
             
     for sett in preprep_list:
         calib_class = Calibration(sett)
-        # calib_class.concatenate_prerep_data()           if calib_class.sett.run_concatenate_preprep_data_TF else None
+        calib_class.concatenate_prerep_data()           if calib_class.sett.run_concatenate_preprep_data_TF else None
 
         calib_class.approach2_regression_instsize()     if calib_class.sett.run_approach2_regression_instsize_TF else None
         calib_class.random_forest_regression()          if calib_class.sett.run_appr2_random_forest_reg_TF else None
