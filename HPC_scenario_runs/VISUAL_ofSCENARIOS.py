@@ -54,28 +54,30 @@ if __name__ == "__main__":
 
     # visual_class.export_csvs_for_static_plots()     # npv_df_1 per scen -> data/visualization_static_wpaper (parquet + csv)
 
+    # visual_class.plot_ind_hist_postsubsidy_NPV(            # renamed: now also exports the pred_inst csv (<agg_df_name>predinst___<n>scen.csv)
+    visual_class.plot_ind_hist_postsubsidy_NPV_agg_predinst(
+        agg_df_name = 'plot_agg_hist_postsubsidy_NPV___LRG7261221___',
+        # agg_df_name = 'plot_agg_hist_postsubsidy_NPV___LRG7261112___',
+        # agg_df_name = 'plot_agg_hist_postsubsidy_NPV___export_plot_data___',
+        plot_show = False, plot_export = True)
+
     visual_class.plot_ind_line_PVproduction(
         agg_df_name = 'plot_agg_line_PVproduction___LRG7261221___',
         # agg_df_name = 'plot_agg_line_PVproduction___LRG7261112___',
         # agg_df_name = 'plot_agg_line_PVproduction___export_plot_data___',
         plot_show = False, plot_export = True)
 
-    visual_class.plot_ind_hist_postsubsidy_NPV(
-        agg_df_name = 'plot_agg_hist_postsubsidy_NPV___LRG7261221___',
-        # agg_df_name = 'plot_agg_hist_postsubsidy_NPV___LRG7261112___',
-        # agg_df_name = 'plot_agg_hist_postsubsidy_NPV___export_plot_data___',
-        plot_show = False, plot_export = True)
-
     visual_class.plot_ALL(
         main_plot_list = [
             # 'plot_ind_line_PVproduction', 
-            # 'plot_ind_hist_postsubsidy_NPV',
-            'plot_ind_line_installedCap', 
-            'plot_ind_hist_contcharact_newinst', 
-            'plot_ind_bar_catgcharact_newinst', 
-            'plot_ind_var_summary_stats', 
+            # 'plot_ind_hist_postsubsidy_NPV_agg_predinst',
+            'plot_ind_line_installedCap',
+            'plot_ind_hist_contcharact_newinst',
+            'plot_ind_bar_catgcharact_newinst',
+            'plot_ind_var_summary_stats',
             'plot_ind_hist_NPV_freepartitions',
-            'plot_ind_hist_postsubsidy_NPV',
+            # 'plot_ind_hist_postsubsidy_NPV',               # renamed: now also aggregates pred_inst_df
+            'plot_ind_hist_postsubsidy_NPV_agg_predinst',
             'plot_ind_map_topo_egid',
 
         ],

@@ -447,7 +447,8 @@ class Visualization(
                      'plot_ind_bar_catgcharact_newinst', 
                      'plot_ind_var_summary_stats', 
                      'plot_ind_hist_NPV_freepartitions',
-                     'plot_ind_hist_postsubsidy_NPV',
+                     # 'plot_ind_hist_postsubsidy_NPV',          # renamed: now also aggregates pred_inst_df
+                     'plot_ind_hist_postsubsidy_NPV_agg_predinst',
                      'plot_ind_map_topo_egid',
                      ]
 
@@ -465,7 +466,8 @@ class Visualization(
             'plot_ind_hist_cols_HOYagg_per_EGID':          self.plot_ind_hist_cols_HOYagg_per_EGID,
             'plot_ind_line_PVproduction':                  self.plot_ind_line_PVproduction,
             'plot_ind_hist_NPV_freepartitions':            self.plot_ind_hist_NPV_freepartitions,
-            'plot_ind_hist_postsubsidy_NPV':               self.plot_ind_hist_postsubsidy_NPV,
+            # 'plot_ind_hist_postsubsidy_NPV':               self.plot_ind_hist_postsubsidy_NPV,     # renamed: now also aggregates pred_inst_df
+            'plot_ind_hist_postsubsidy_NPV_agg_predinst':  self.plot_ind_hist_postsubsidy_NPV_agg_predinst,
             'plot_ind_line_gridPremiumHOY_per_node':       self.plot_ind_line_gridPremiumHOY_per_node,
             'plot_ind_line_gridPremium_structure':         self.plot_ind_line_gridPremium_structure,            
 
